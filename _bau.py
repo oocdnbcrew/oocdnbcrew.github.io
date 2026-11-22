@@ -195,6 +195,10 @@ SEITE = '''<!doctype html>
       oocJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
       oocJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]);
     libs.then(function () {
+      // 22.11. (Mike, Handy): Firefox/Chrome vergrößern im unsichtbaren Rahmen die Schrift („Font-Inflation“) → Balken schmal, Wörter
+      // auseinander. Feste Breite + Schriftvergrößerung AUS, dann sieht die PDF am Handy genauso aus wie am PC.
+      var fix = '<meta name="viewport" content="width=750, initial-scale=1"><style>html,body,*{-webkit-text-size-adjust:none!important;-moz-text-size-adjust:none!important;text-size-adjust:none!important}</style>';
+      html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + fix; }) : fix + html;
       var d = f.contentWindow.document; d.open(); d.write(html); d.close();
       return new Promise(function (r) { setTimeout(r, 400); });
     }).then(function () {
