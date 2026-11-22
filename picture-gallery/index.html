@@ -20,7 +20,7 @@
 </head>
 <body>
 <!-- Out of Control: Rahmen um die Google-Web-App (ohne Google-Hinweisbalken). Inhalt + Daten kommen weiter von Google. -->
-<iframe id="app" title="Out of Control – Gallery" allow="clipboard-read; clipboard-write; camera; microphone; fullscreen" allowfullscreen></iframe>
+<iframe id="app" title="Out of Control – Gallery" allow="clipboard-read; clipboard-write; camera; microphone; fullscreen; web-share" allowfullscreen></iframe>
 <script>
   var fest = 'galerie=1';
   var q = location.search.replace(/^\?/, '').replace(/(^|&)h=1(?=&|$)/g, '').replace(/^&/, '');
@@ -36,7 +36,64 @@
       var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
       if (f) try { var p = f.call(d, { navigationUI: 'hide' }); if (p && p.catch) p.catch(function () {}); } catch (er) {}
     }
+    // 22.11.2026 (Mike): Downloads aus dem Google-Rahmen blockiert das Handy still. Die App fragt „ping“, die Hülle
+    // antwortet „pong“; danach schickt die App Dateien/Druckseiten HIERHER und die Hülle speichert/teilt/druckt sie.
+    if (e.data && e.data.ooc === 'ping' && e.source) e.source.postMessage({ ooc: 'pong' }, e.origin);
+    if (e.data && e.data.ooc === 'datei' && e.data.blob) oocDatei(e.data.blob, String(e.data.name || 'Datei'));
+    if (e.data && e.data.ooc === 'drucken' && e.data.html) oocDruck(String(e.data.html), String(e.data.name || 'Druck'));
   });
+  var OOC_T = (function () {
+    var l = String(navigator.language || 'de').slice(0, 2).toLowerCase();
+    var T = {
+      de: ['📤 Teilen / Drucken', '⬇ Speichern', '👁 Öffnen', '✕ Schließen', '🖨 Drucken / als PDF speichern', 'Tipp: Im Druckfenster „Als PDF speichern“ wählen.'],
+      en: ['📤 Share / Print', '⬇ Save', '👁 Open', '✕ Close', '🖨 Print / save as PDF', 'Tip: choose “Save as PDF” in the print window.'],
+      fr: ['📤 Partager / Imprimer', '⬇ Enregistrer', '👁 Ouvrir', '✕ Fermer', '🖨 Imprimer / enregistrer en PDF', 'Astuce : choisir « Enregistrer en PDF » dans la fenêtre d’impression.'],
+      nl: ['📤 Delen / Afdrukken', '⬇ Opslaan', '👁 Openen', '✕ Sluiten', '🖨 Afdrukken / opslaan als pdf', 'Tip: kies „Opslaan als pdf” in het afdrukvenster.']
+    };
+    return T[l] || T.de;
+  })();
+  function oocFenster(titel, hinweis) {
+    var alt = document.getElementById('oocDatei'); if (alt) alt.parentNode.removeChild(alt);
+    var d = document.createElement('div'); d.id = 'oocDatei';
+    d.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,sans-serif';
+    var b = document.createElement('div');
+    b.style.cssText = 'width:100%;max-width:520px;box-sizing:border-box;background:#141414;color:#fff;border:1.5px solid #fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px';
+    var t = document.createElement('div'); t.style.cssText = 'font-size:17px;font-weight:800;word-break:break-word;margin-bottom:4px'; t.textContent = titel; b.appendChild(t);
+    if (hinweis) { var h = document.createElement('div'); h.style.cssText = 'font-size:13px;color:#bbb;margin:-4px 0 4px'; h.textContent = hinweis; b.appendChild(h); }
+    d.appendChild(b); d.addEventListener('click', function (e) { if (e.target === d) zu(); });
+    function zu() { if (d.parentNode) d.parentNode.removeChild(d); }
+    document.body.appendChild(d);
+    return {
+      knopf: function (text, haupt, fn) {
+        var k = document.createElement('button'); k.type = 'button'; k.textContent = text;
+        k.style.cssText = 'font:inherit;font-size:16px;font-weight:800;padding:14px;border-radius:14px;cursor:pointer;' + (haupt ? 'background:#fff;color:#000;border:0' : 'background:#000;color:#fff;border:1.5px solid #fff');
+        k.addEventListener('click', fn); b.appendChild(k); return k;
+      },
+      zu: zu
+    };
+  }
+  function oocDatei(bl, name) {
+    var typ = bl.type || '', f = null, url = URL.createObjectURL(bl);
+    try { f = new File([bl], name, { type: typ }); } catch (e) {}
+    var teilen = !!(f && navigator.canShare && navigator.canShare({ files: [f] }));
+    var w = oocFenster('📄 ' + name);
+    if (teilen) w.knopf(OOC_T[0], true, function () { navigator.share({ files: [f], title: name }).catch(function () {}); });
+    w.knopf(OOC_T[1], !teilen, function () { var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { a.parentNode.removeChild(a); }, 1000); });
+    if (/pdf|image|text/.test(typ)) w.knopf(OOC_T[2], false, function () { window.open(url, '_blank'); });
+    w.knopf(OOC_T[3], false, function () { w.zu(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); });
+  }
+  function oocDruck(html, name) {
+    var w = oocFenster('🖨 ' + name, OOC_T[5]);
+    w.knopf(OOC_T[4], true, function () {
+      var f = window.open('', '_blank');
+      if (f) { f.document.open(); f.document.write(html); f.document.close(); setTimeout(function () { try { f.focus(); f.print(); } catch (e) {} }, 400); return; }
+      // Ersatz ohne neues Fenster: unsichtbarer Rahmen in DIESER Seite drucken
+      var r = document.createElement('iframe'); r.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+      document.body.appendChild(r); r.contentDocument.open(); r.contentDocument.write(html); r.contentDocument.close();
+      setTimeout(function () { try { r.contentWindow.focus(); r.contentWindow.print(); } catch (e) {} }, 400);
+    });
+    w.knopf(OOC_T[3], false, function () { w.zu(); });
+  }
 </script>
 </body>
 </html>
