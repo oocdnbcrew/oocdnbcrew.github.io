@@ -38,9 +38,10 @@
     }
     // 22.11.2026 (Mike): Downloads aus dem Google-Rahmen blockiert das Handy still. Die App fragt „ping“, die Hülle
     // antwortet „pong“; danach schickt die App Dateien/Druckseiten HIERHER und die Hülle speichert/teilt/druckt sie.
-    if (e.data && e.data.ooc === 'ping' && e.source) e.source.postMessage({ ooc: 'pong' }, e.origin);
+    if (e.data && e.data.ooc === 'ping' && e.source) e.source.postMessage({ ooc: 'pong', v: 2 }, e.origin);   // v2 (22.11.): Hülle kann PDFs selbst erzeugen
     if (e.data && e.data.ooc === 'datei' && e.data.blob) oocDatei(e.data.blob, String(e.data.name || 'Datei'));
     if (e.data && e.data.ooc === 'drucken' && e.data.html) oocDruck(String(e.data.html), String(e.data.name || 'Druck'));
+    if (e.data && e.data.ooc === 'pdf' && e.data.html) oocPdf(String(e.data.html), String(e.data.name || 'Statistik'));
   });
   var OOC_T = (function () {
     var l = String(navigator.language || 'de').slice(0, 2).toLowerCase();
@@ -93,6 +94,36 @@
       setTimeout(function () { try { r.contentWindow.focus(); r.contentWindow.print(); } catch (e) {} }, 400);
     });
     w.knopf(OOC_T[3], false, function () { w.zu(); });
+  }
+  // 22.11.2026 abends (Mike): Statistik-PDF wird HIER (normale Seite, kein Google-Rahmen) erzeugt – im Google-Rahmen blieb
+  // „PDF wird erstellt …“ hängen. html2canvas + jsPDF (cdnjs) → echte PDF-Datei → oocDatei (Teilen / Speichern / Öffnen).
+  function oocJs(url) { return new Promise(function (ok, feh) { var s = document.createElement('script'); s.src = url; s.onload = ok; s.onerror = feh; document.head.appendChild(s); }); }
+  function oocPdf(html, name) {
+    var w = oocFenster('⏳ ' + name, 'PDF wird erstellt …'), fertig = false;
+    var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:0;top:0;width:750px;height:1200px;border:0;opacity:0;pointer-events:none;z-index:-1';
+    document.body.appendChild(f);
+    function weg() { if (f.parentNode) f.parentNode.removeChild(f); }
+    var uhr = setTimeout(function () { if (fertig) return; fertig = true; weg(); w.zu(); oocDruck(html, name); }, 45000);
+    var libs = window.html2canvas && window.jspdf ? Promise.resolve() : Promise.all([
+      oocJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+      oocJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]);
+    libs.then(function () {
+      var d = f.contentWindow.document; d.open(); d.write(html); d.close();
+      return new Promise(function (r) { setTimeout(r, 400); });
+    }).then(function () {
+      var b = f.contentWindow.document.body; f.style.height = (b.scrollHeight + 40) + 'px';
+      return html2canvas(b, { scale: 2, backgroundColor: '#ffffff', width: 750, windowWidth: 750, logging: false });
+    }).then(function (cv) {
+      var pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4' }), bw = 190, rand = 10, seiteH = 277, pxMm = cv.width / bw, st = Math.floor(seiteH * pxMm), y = 0, erste = true;
+      while (y < cv.height) {
+        var h = Math.min(st, cv.height - y), c = document.createElement('canvas'); c.width = cv.width; c.height = h;
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, h); x.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+        if (!erste) pdf.addPage(); erste = false;
+        pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', rand, rand, bw, h / pxMm); y += h;
+      }
+      if (fertig) return; fertig = true; clearTimeout(uhr); weg(); w.zu();
+      oocDatei(pdf.output('blob'), name.replace(/[\/:*?"<>|]+/g, '-').trim() + '.pdf');
+    }).catch(function () { if (fertig) return; fertig = true; clearTimeout(uhr); weg(); w.zu(); oocDruck(html, name); });
   }
   // Bildschirm anlassen (Screen Wake Lock): beim Laden, nach jedem Zurückkommen auf die Seite und alle 15 s neu versuchen
   var WL = null;
