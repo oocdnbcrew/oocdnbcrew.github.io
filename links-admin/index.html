@@ -53,7 +53,24 @@
     };
     return T[l] || T.de;
   })();
+  // 23.11.2026 (Mike): Am Handy schaltet die App beim ersten Tipp IHREN Rahmen ins Vollbild – dann zeigt das Handy NUR diesen
+  // Rahmen, die Fenster der Hülle (PDF/Speichern/Teilen) blieben unsichtbar („es passiert nichts“). Darum: Vollbild des Rahmens
+  // beenden, solange ein Hülle-Fenster offen ist; beim nächsten Tipp im Fenster schaltet die HÜLLE selbst Vollbild an (Fenster bleibt sichtbar).
+  var OOC_VB = false;
+  function oocVbRaus() {
+    var d = document, fe = d.fullscreenElement || d.webkitFullscreenElement;
+    if (!fe || fe === d.documentElement) return;
+    OOC_VB = true;
+    try { var p = (d.exitFullscreen || d.webkitExitFullscreen).call(d); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+  function oocVbWieder() {
+    if (!OOC_VB) return; var d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) { OOC_VB = false; return; }
+    var f = el.requestFullscreen || el.webkitRequestFullscreen; if (!f) return;
+    try { var p = f.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(function () { OOC_VB = false; }, function () {}); } catch (e) {}
+  }
   function oocFenster(titel, hinweis) {
+    oocVbRaus();
     var alt = document.getElementById('oocDatei'); if (alt) alt.parentNode.removeChild(alt);
     var d = document.createElement('div'); d.id = 'oocDatei';
     d.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,sans-serif';
@@ -61,7 +78,7 @@
     b.style.cssText = 'width:100%;max-width:520px;box-sizing:border-box;background:#141414;color:#fff;border:1.5px solid #fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px';
     var t = document.createElement('div'); t.style.cssText = 'font-size:17px;font-weight:800;word-break:break-word;margin-bottom:4px'; t.textContent = titel; b.appendChild(t);
     if (hinweis) { var h = document.createElement('div'); h.style.cssText = 'font-size:13px;color:#bbb;margin:-4px 0 4px'; h.textContent = hinweis; b.appendChild(h); }
-    d.appendChild(b); d.addEventListener('click', function (e) { if (e.target === d) zu(); });
+    d.appendChild(b); d.addEventListener('click', function (e) { oocVbWieder(); if (e.target === d) zu(); });
     function zu() { if (d.parentNode) d.parentNode.removeChild(d); }
     document.body.appendChild(d);
     return {
