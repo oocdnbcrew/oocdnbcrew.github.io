@@ -23,7 +23,8 @@ SEITEN = {
   'gig-calendar':        ('L', 'gigs=1', 'OoC Gig-Kalender'),
   'gig-calendar-crew':   ('L', 'gigcrew=1&k=fkmwpj4r4r', 'OoC Gig-Kalender'),
   'gigs':                ('L', 'termine=1', 'Out of Control – Gigs'),   # Mike 26.11.: öffentlich, nur Datum + Ort
-  'todo':                ('L', 'todo=1', 'OoC To-Do'),   # Mike 26.11.: To-Do-Liste (Passwort todo_pw)
+  'todo':                ('L', 'todo=1', 'OoC To-Do'),
+  'east-belgium-events': ('L', 'regio=1&k=nss5gvmcre', 'Events Ostbelgien'),   # Mike 26.11.: gemeinsamer Kalender, kein Passwort (Code = evo_code)   # Mike 26.11.: To-Do-Liste (Passwort todo_pw)
   'press-kit':           ('L', 'press=1', 'Out of Control – Press'),
   'micronox':            ('L', 'press=1&dj=Micronox&src=presskit', 'Micronox – Press'),
   'promo-material':      ('L', 'promo=1', 'OoC Promo-Material'),
