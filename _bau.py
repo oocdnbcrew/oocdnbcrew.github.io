@@ -22,6 +22,7 @@ SEITEN = {
   'artist-upload':       ('L', 'djs=1&k=rbt2ds7ctp', 'Out of Control – Artist Upload'),
   'gig-calendar':        ('L', 'gigs=1', 'OoC Gig-Kalender'),
   'gig-calendar-crew':   ('L', 'gigcrew=1&k=fkmwpj4r4r', 'OoC Gig-Kalender'),
+  'gigs':                ('L', 'termine=1', 'Out of Control – Gigs'),   # Mike 26.11.: öffentlich, nur Datum + Ort
   'press-kit':           ('L', 'press=1', 'Out of Control – Press'),
   'micronox':            ('L', 'press=1&dj=Micronox&src=presskit', 'Micronox – Press'),
   'promo-material':      ('L', 'promo=1', 'OoC Promo-Material'),
