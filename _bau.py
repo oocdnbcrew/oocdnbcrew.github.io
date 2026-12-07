@@ -24,6 +24,8 @@ SEITEN = {
   'gig-calendar-crew':   ('L', 'gigcrew=1&k=fkmwpj4r4r', 'OoC Gig-Kalender'),
   'gigs':                ('L', 'termine=1', 'Out of Control – Gigs'),   # Mike 26.11.: öffentlich, nur Datum + Ort
   'todo':                ('L', 'todo=1', 'OoC To-Do'),
+  'kabelsalat-food':     ('L', 'essen=1&k=hn2gcchvxp', 'Kabelsalat – Essen'),   # Mike 07.12.: Crew + Volunteers ohne Passwort (Code = ess_code)
+  'kabelsalat-food-admin': ('L', 'essen=1', 'Kabelsalat – Essen (Admin)'),   # Mike 07.12.: Eltern, Passwort ess_pw
   'east-belgium-events': ('L', 'regio=1&k=nss5gvmcre', 'Events Ostbelgien'),   # Mike 26.11.: gemeinsamer Kalender, kein Passwort (Code = evo_code)   # Mike 26.11.: To-Do-Liste (Passwort todo_pw)
   'press-kit':           ('L', 'press=1', 'Out of Control – Press'),
   'micronox':            ('L', 'press=1&dj=Micronox&src=presskit', 'Micronox – Press'),
