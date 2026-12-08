@@ -237,7 +237,21 @@ SEITE = '''<!doctype html>
       if (fertig) return; fertig = true; clearTimeout(uhr); weg(); w.zu();
       oocDatei(pdf.output('blob'), name.replace(/[\/:*?"<>|]+/g, '-').trim() + '.pdf');
     }).catch(function () { if (fertig) return; fertig = true; clearTimeout(uhr); weg(); w.zu(); oocDruck(html, name); });
-  }%(wach)s
+  }
+  // 08.12.2026 (Mike): „← Zurück“ auf JEDER Seite – für Gäste und Crew –, wenn man von einer anderen OoC-Seite hierher kam
+  // (verklickt → einfach zurück, wo man vorher war). Wer die Seite direkt öffnet (QR, WhatsApp, Startbildschirm), sieht ihn nicht.
+  (function () {
+    var r = String(document.referrer || '');
+    var vonOoc = /^https:\/\/(oocdnbcrew\.github\.io|[\w.-]+\.googleusercontent\.com|script\.google\.com)(\/|$)/.test(r) && r.split('#')[0] !== location.href.split('#')[0];
+    if (!vonOoc || history.length < 2) return;
+    var l = String(navigator.language || 'de').slice(0, 2).toLowerCase();
+    try { l = (localStorage.getItem('ooc_lang') || l).slice(0, 2); } catch (e) {}
+    var tx = { de: 'Zurück', en: 'Back', fr: 'Retour', nl: 'Terug' }[l] || 'Back';
+    var k = document.createElement('button'); k.type = 'button'; k.id = 'oocZur'; k.textContent = '← ' + tx; k.title = tx;
+    k.style.cssText = 'position:fixed;left:10px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:50;font:800 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:9px 14px;border-radius:99px;border:1.5px solid #ffc83d;background:rgba(10,10,14,.88);color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5)';
+    k.addEventListener('click', function () { k.disabled = true; history.back(); setTimeout(function () { k.disabled = false; }, 1500); });
+    document.body.appendChild(k);
+  })();%(wach)s
 </script>
 </body>
 </html>
