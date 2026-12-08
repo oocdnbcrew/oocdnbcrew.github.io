@@ -31,6 +31,8 @@
     var o = String(e.origin || '');
     if (o.slice(-22) !== '.googleusercontent.com' && o !== 'https://script.google.com') return;
     if (e.data && e.data.ooc === 'neuladen') location.reload();
+    // 08.12.2026 (Mike): App meldet, dass unter „← Zurück“ gerade ein Knopf eines Vollbild-Fensters liegt → Knopf ausblenden
+    if (e.data && e.data.ooc === 'zurWeg') { var zk = document.getElementById('oocZur'); if (zk) zk.style.display = e.data.weg ? 'none' : ''; }
     // 19.11.2026: App bittet nach einem Tipp um Vollbild (Adressleiste weg) – z. B. Eingang an der Kasse
     if (e.data && e.data.ooc === 'vollbild' && !document.fullscreenElement) {
       var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
