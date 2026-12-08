@@ -209,6 +209,7 @@ SEITE = '''<!doctype html>
   function oocJs(url) { return new Promise(function (ok, feh) { var s = document.createElement('script'); s.src = url; s.onload = ok; s.onerror = feh; document.head.appendChild(s); }); }
   function oocPdf(html, name) {
     var w = oocFenster('⏳ ' + name, 'PDF wird erstellt …'), fertig = false;
+    w.knopf(OOC_T[3], false, function () { fertig = true; clearTimeout(uhr); weg(); w.zu(); });   // 08.12. (Mike): überall zurück können → ✕ Schließen
     var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:0;top:0;width:750px;height:1200px;border:0;opacity:0;pointer-events:none;z-index:-1';
     document.body.appendChild(f);
     function weg() { if (f.parentNode) f.parentNode.removeChild(f); }
