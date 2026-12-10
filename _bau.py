@@ -122,6 +122,14 @@ SEITE = '''<!doctype html>
   var q = location.search.replace(/^\\?/, '').replace(/(^|&)h=1(?=&|$)/g, '').replace(/^&/, '');
   var alle = [fest, q, 'h=1'].filter(function (x) { return x; }).join('&');
   document.getElementById('app').src = '%(exec)s?' + alle + location.hash;
+  // 10.12.2026 Tempo (Mike: Hänger): Google lässt manchmal den ersten Aufruf unterwegs hängen (kommt beim Server nie an).
+  // Ist die App nach 12 s nicht geladen, Aufruf neu starten (höchstens 2x) – meist ist sie dann in 2 s da.
+  (function () {
+    var fr = document.getElementById('app'), da = false, n = 0;
+    fr.addEventListener('load', function () { da = true; });
+    function pruef() { if (da || n >= 2) return; n++; fr.src = '%(exec)s?' + alle + '&_w=' + n + location.hash; setTimeout(pruef, 12000); }
+    setTimeout(pruef, 12000);
+  })();
   // 18.11.2026: Runterziehen in der App -> Nachricht -> ganze Seite neu laden (wie Chrome-Aktualisieren)
   window.addEventListener('message', function (e) {
     var o = String(e.origin || '');
