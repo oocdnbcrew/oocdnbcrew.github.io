@@ -41,7 +41,7 @@ SEITEN = {
   'volunteer-openair':   ('L', 'helfer=gruppe-openair', 'Out of Control – Volunteers'),
   'volunteer-vinyl-night':('L', 'helfer=gruppe-vinyl', 'Vinyl Night – Volunteers'),
   'volunteer-ruhr-in-love':('L', 'helfer=gruppe-ruhr', 'Ruhr in Love – Volunteers'),
-  'dj-ruhr-in-love':('L', 'helfer=dj-ruhr', 'Ruhr in Love – DJ-Gästeliste'),
+  'dj-ruhr-in-love':('L', 'helfer=dj-ruhr', 'Ruhr in Love – DJ-, Volunteer- & Crew-Gästeliste'),
   'volunteer-corso-bass':('L', 'helfer=gruppe-cb', 'Corso & Bass – Volunteers'),
   'posters':             ('L', 'helfer=gruppe-plakate', 'Out of Control – Posters'),
   'drinks-manager':      ('K', '', 'OoC Getränke'),
