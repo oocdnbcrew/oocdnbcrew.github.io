@@ -162,13 +162,20 @@
   (function () {
     var r = String(document.referrer || '');
     var vonOoc = /^https:\/\/(oocdnbcrew\.github\.io|[\w.-]+\.googleusercontent\.com|script\.google\.com)(\/|$)/.test(r) && r.split('#')[0] !== location.href.split('#')[0];
-    if (!vonOoc || history.length < 2) return;
+    var zu = history.length < 2 && (vonOoc || !!window.opener);   // 20.12.2026 (Mike): aus einer OoC-App in NEUEM Tab geöffnet (z. B. Eingang → ✏️ Hausverbot bearbeiten) → „✕ Schließen“ = zurück zum Tab davor
+    if (!zu && (!vonOoc || history.length < 2)) return;
     var l = String(navigator.language || 'de').slice(0, 2).toLowerCase();
     try { l = (localStorage.getItem('ooc_lang') || l).slice(0, 2); } catch (e) {}
-    var tx = { de: 'Zurück', en: 'Back', fr: 'Retour', nl: 'Terug' }[l] || 'Back';
-    var k = document.createElement('button'); k.type = 'button'; k.id = 'oocZur'; k.textContent = '← ' + tx; k.title = tx;
+    var tx = zu ? ({ de: 'Schließen', en: 'Close', fr: 'Fermer', nl: 'Sluiten' }[l] || 'Close') : ({ de: 'Zurück', en: 'Back', fr: 'Retour', nl: 'Terug' }[l] || 'Back');
+    var tipp = { de: 'Tab oben schließen', en: 'Close this tab', fr: 'Fermez cet onglet', nl: 'Sluit dit tabblad' }[l] || 'Close this tab';
+    var k = document.createElement('button'); k.type = 'button'; k.id = 'oocZur'; k.textContent = (zu ? '✕ ' : '← ') + tx; k.title = tx;
     k.style.cssText = 'position:fixed;left:10px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:50;font:800 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:9px 14px;border-radius:99px;border:1.5px solid #ffc83d;background:rgba(10,10,14,.88);color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5)';
-    k.addEventListener('click', function () { k.disabled = true; history.back(); setTimeout(function () { k.disabled = false; }, 1500); });
+    k.addEventListener('click', function () {
+      k.disabled = true; setTimeout(function () { k.disabled = false; }, 1500);
+      if (!zu) return history.back();
+      try { window.close(); } catch (e) {}
+      setTimeout(function () { if (window.closed) return; if (/^https:\/\/oocdnbcrew\.github\.io\//.test(r)) location.href = r; else k.textContent = '✕ ' + tipp; }, 400);   // Browser lässt Schließen nicht zu → zur OoC-Seite davor bzw. Hinweis
+    });
     document.body.appendChild(k);
   })();
 </script>
