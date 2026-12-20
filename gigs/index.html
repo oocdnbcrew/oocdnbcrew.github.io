@@ -40,7 +40,7 @@
     if (o.slice(-22) !== '.googleusercontent.com' && o !== 'https://script.google.com') return;
     if (e.data && e.data.ooc === 'neuladen') location.reload();
     // 08.12.2026 (Mike): App meldet, dass unter „← Zurück“ gerade ein Knopf eines Vollbild-Fensters liegt → Knopf ausblenden
-    if (e.data && e.data.ooc === 'zurWeg') { var zk = document.getElementById('oocZur'); if (zk) zk.style.display = e.data.weg ? 'none' : ''; }
+    // 20.12.2026: „zurWeg“ wird nicht mehr gebraucht – die Leiste hat einen eigenen Streifen und verdeckt nichts
     // 19.11.2026: App bittet nach einem Tipp um Vollbild (Adressleiste weg) – z. B. Eingang an der Kasse
     if (e.data && e.data.ooc === 'vollbild' && !document.fullscreenElement) {
       var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
@@ -157,26 +157,55 @@
       oocDatei(pdf.output('blob'), name.replace(/[\/:*?"<>|]+/g, '-').trim() + '.pdf');
     }).catch(function () { if (fertig) return; fertig = true; clearTimeout(uhr); weg(); w.zu(); oocDruck(html, name); });
   }
-  // 08.12.2026 (Mike): „← Zurück“ auf JEDER Seite – für Gäste und Crew –, wenn man von einer anderen OoC-Seite hierher kam
-  // (verklickt → einfach zurück, wo man vorher war). Wer die Seite direkt öffnet (QR, WhatsApp, Startbildschirm), sieht ihn nicht.
+  // 20.12.2026 (Mike): EINE einheitliche Leiste unten auf ALLEN OoC-Seiten: „← Zurück“ (+ „⌂ Zentrale“ nur für Admins).
+  // Eigener Streifen – die App wird um seine Höhe kürzer, damit nie etwas verdeckt wird. ← schließt erst das oberste Fenster der App
+  // (App-Brücke, linkseite/werkzeuge/navleiste_einbauen.py), sonst zurück zur Seite davor bzw. schließt den neuen Tab.
   (function () {
     var r = String(document.referrer || '');
     var vonOoc = /^https:\/\/(oocdnbcrew\.github\.io|[\w.-]+\.googleusercontent\.com|script\.google\.com)(\/|$)/.test(r) && r.split('#')[0] !== location.href.split('#')[0];
-    var zu = history.length < 2 && (vonOoc || !!window.opener);   // 20.12.2026 (Mike): aus einer OoC-App in NEUEM Tab geöffnet (z. B. Eingang → ✏️ Hausverbot bearbeiten) → „✕ Schließen“ = zurück zum Tab davor
-    if (!zu && (!vonOoc || history.length < 2)) return;
+    var neuTab = history.length < 2 && (vonOoc || !!window.opener);   // aus einer OoC-App in neuem Tab geöffnet → ← schließt den Tab
     var l = String(navigator.language || 'de').slice(0, 2).toLowerCase();
     try { l = (localStorage.getItem('ooc_lang') || l).slice(0, 2); } catch (e) {}
-    var tx = zu ? ({ de: 'Schließen', en: 'Close', fr: 'Fermer', nl: 'Sluiten' }[l] || 'Close') : ({ de: 'Zurück', en: 'Back', fr: 'Retour', nl: 'Terug' }[l] || 'Back');
+    var tx = { de: 'Zurück', en: 'Back', fr: 'Retour', nl: 'Terug' }[l] || 'Back';
     var tipp = { de: 'Tab oben schließen', en: 'Close this tab', fr: 'Fermez cet onglet', nl: 'Sluit dit tabblad' }[l] || 'Close this tab';
-    var k = document.createElement('button'); k.type = 'button'; k.id = 'oocZur'; k.textContent = (zu ? '✕ ' : '← ') + tx; k.title = tx;
-    k.style.cssText = 'position:fixed;left:10px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:50;font:800 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:9px 14px;border-radius:99px;border:1.5px solid #ffc83d;background:rgba(10,10,14,.88);color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5)';
+    var istHub = /^\/hub\/?$/.test(location.pathname), S = { offen: false, admin: false }, warte = null;
+    var st = document.createElement('style');
+    st.textContent = '#oocNav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;align-items:center;gap:8px;box-sizing:border-box;height:calc(52px + env(safe-area-inset-bottom));padding:0 10px env(safe-area-inset-bottom);background:#0a0a0e;border-top:1px solid #2a2a33}' +
+      'html.oocNavAn #oocNav{display:flex}html.oocNavAn #app{height:calc(100% - 52px - env(safe-area-inset-bottom))}' +
+      '#oocNav button,#oocNav a{font:800 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:9px 14px;border-radius:99px;border:1.5px solid #ffc83d;background:#16161c;color:#fff;cursor:pointer;text-decoration:none;white-space:nowrap}' +
+      '#oocNav a{border-color:#4DF107}#oocNav [hidden]{display:none!important}';
+    document.head.appendChild(st);
+    var nav = document.createElement('div'); nav.id = 'oocNav';
+    nav.innerHTML = '<button type="button" id="oocZur"></button><a id="oocHub" href="https://oocdnbcrew.github.io/hub" target="_top" data-notr>⌂ Zentrale</a>';
+    document.body.appendChild(nav);
+    var k = document.getElementById('oocZur'), hub = document.getElementById('oocHub');
+    k.textContent = '← ' + tx; k.title = tx;
+    function zeige() {
+      var z = S.offen || neuTab || (vonOoc && history.length >= 2), h = S.admin && !istHub;
+      k.hidden = !z; hub.hidden = !h;
+      document.documentElement.classList.toggle('oocNavAn', z || h);
+    }
+    function anApp(m) { var f = document.getElementById('app'); (function an(w) { try { w.postMessage(m, '*'); } catch (e) {} try { for (var i = 0; i < w.frames.length; i++) an(w.frames[i]); } catch (e) {} })(f.contentWindow); }
+    function verlassen(tiefe) {
+      if (neuTab) {
+        try { window.close(); } catch (e) {}
+        setTimeout(function () { if (window.closed) return; if (/^https:\/\/oocdnbcrew\.github\.io\//.test(r)) location.href = r; else k.textContent = '✕ ' + tipp; }, 400);
+        return;
+      }
+      if (vonOoc) try { history.go(-((+tiefe || 0) + 1)); } catch (e) { history.back(); }
+    }
     k.addEventListener('click', function () {
-      k.disabled = true; setTimeout(function () { k.disabled = false; }, 1500);
-      if (!zu) return history.back();
-      try { window.close(); } catch (e) {}
-      setTimeout(function () { if (window.closed) return; if (/^https:\/\/oocdnbcrew\.github\.io\//.test(r)) location.href = r; else k.textContent = '✕ ' + tipp; }, 400);   // Browser lässt Schließen nicht zu → zur OoC-Seite davor bzw. Hinweis
+      if (warte) return;
+      warte = setTimeout(function () { warte = null; verlassen(0); }, 600);   // App antwortet nicht → Seite verlassen
+      anApp({ ooc: 'zur' });
     });
-    document.body.appendChild(k);
+    window.addEventListener('message', function (e) {
+      var o = String(e.origin || ''); if (o.slice(-22) !== '.googleusercontent.com' && o !== 'https://script.google.com') return;
+      var d = e.data || {};
+      if (d.ooc === 'navStand') { if (!S.hallo) { S.hallo = true; anApp({ ooc: 'navHallo' }); } S.offen = !!d.offen; S.admin = !!d.admin; zeige(); }
+      if (d.ooc === 'zurErg' && warte) { clearTimeout(warte); warte = null; if (!d.ok) verlassen(d.tiefe); }
+    });
+    zeige();
   })();
 </script>
 </body>
