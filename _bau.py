@@ -19,6 +19,7 @@ SEITEN = {
   'hub':                 ('L', 'hub=1', 'OoC Zentrale'),
   'kassenbuch':          ('L', 'kb=1', 'OoC Kassenbuch'),
   'artist-archive':      ('L', 'artists=1', 'OoC Artist-Archiv'),
+  'artist-graphics':     ('L', 'grafik=1', 'Out of Control – Artist-Archiv'),   # Mike 27.12.: Grafiker (Passwort graf_pw, ohne Gagen/Kontakte)
   'artist-upload':       ('L', 'djs=1&k=rbt2ds7ctp', 'Out of Control – Artist Upload'),
   'gig-calendar':        ('L', 'gigs=1', 'OoC Gig-Kalender'),
   'gig-calendar-crew':   ('L', 'gigcrew=1&k=fkmwpj4r4r', 'OoC Gig-Kalender'),
