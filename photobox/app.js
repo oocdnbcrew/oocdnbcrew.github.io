@@ -43,7 +43,7 @@ async function kopieren(s) { try { await navigator.clipboard.writeText(s); } cat
 function laden(url, name) { var a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); }
 
 /* ---------- Gaeste ---------- */
-function kopfGast() { return h('div.kopf', {}, sprachwahl(), h('span.luft'), !(INFO && INFO.event.typ === 'verleih') && h('img.lo', { src: 'ooc.png', alt: 'Out of Control' }), h('span.luft'), h('button.ik', { type: 'button', 'aria-label': t('Anmelden'), html: IK.schluessel, onclick: merk.lies('token', '') ? verwaltung : login })); }
+function kopfGast() { return h('div.kopf', {}, sprachwahl(), h('span.luft'), !(INFO && INFO.event.typ === 'verleih') && h('img.lo', { src: 'ooc.png', alt: 'Out of Control' }), h('span.luft'), INFO && INFO.ohnePw && !merk.lies('token', '') ? null : h('button.ik', { type: 'button', 'aria-label': t('Anmelden'), html: IK.schluessel, onclick: merk.lies('token', '') ? verwaltung : login })); }
 async function gast() {
   var e = INFO.event; sprachModus(e.typ === 'ooc' ? 'ooc' : 'gast'); look(e.look); document.title = (e.name || 'Out of Control') + ' · ' + t('Fotobox');
   if (!e.fertig) return APP.replaceChildren(h('div.w', {}, kopfGast(), probeHinweis(), h('div.held', {}, h('h1', {}, t('Diese Fotobox wird gerade eingerichtet.')), h('p', {}, t('Schau gleich noch mal vorbei.')))));
@@ -221,7 +221,11 @@ async function los() {
     var code = new URLSearchParams(location.search).get('feier');
     if (code && merk.lies('token', '') !== 'admin' && merk.lies('code', '') + merk.lies('token', '') !== code + merk.lies('token', '-')) { try { var r = await api('login', { w: code, link: true, geraet: GERAET }); merk.setz('token', r.token); merk.setz('code', code); } catch (e) { fehler(e); } }
     INFO = await api('info'); if (!INFO.event.fuss) INFO.event.fuss = await fussMalen(INFO.event);
-    if (merk.lies('token', '')) return verwaltung(); gast(); if (/[?&]adm=1/.test(location.search)) login();
+    if (merk.lies('token', '')) return verwaltung(); gast();
+    if (/[?&]adm=1/.test(location.search)) {   // ohne Passwort (Feld in der Tabelle leer) direkt in den Admin
+      if (INFO.ohnePw) try { merk.setz('token', (await api('login', { w: '', geraet: GERAET })).token); return verwaltung(); } catch (e) { if (e.message !== 'falsch') throw e; }
+      login();
+    }
   } catch (e) { APP.replaceChildren(h('div.w', {}, kopfGast(), h('div.held', {}, h('h1', {}, 'Fotobox'), h('p', {}, t(FEHLER.netz))), knopf('↻', function () { return los(); }, 'gr'))); }
 }
 los();
