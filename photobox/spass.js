@@ -1,15 +1,26 @@
 /* Spass-Effekte NUR fuer den Ausdruck (Mike 30.12.2026): die Galerie bekommt immer das normale Foto.
-   Auswahl von Mike: Verformungen plus Clownsnase, Kulleraugen, Sonnenbrille, Schnurrbart; Huete, Ohren usw. will er nicht. gesichter = [{x,y,d,a}] wie in gesicht.js. Gezeichnet wird je Gesicht mit Augenabstand = 1, Ursprung zwischen den Augen. */
-var SPASS = [['dick', 'Dicke Nase', 'n'], ['riesig', 'Riesenaugen', 'a'], ['welle', 'Zerrspiegel', 's'], ['clown', 'Clownsnase', 'n'], ['kuller', 'Kulleraugen', 'a'], ['brille', 'Sonnenbrille', 'a'], ['bart', 'Schnurrbart', 'b']];
+   Auswahl von Mike: Verformungen (kein Zerrspiegel) plus Clownsnase, Kulleraugen, Sonnenbrille, Schnurrbart; Huete, Ohren usw. will er nicht. gesichter = [{x,y,d,a}] wie in gesicht.js. Gezeichnet wird je Gesicht mit Augenabstand = 1, Ursprung zwischen den Augen. */
+var SPASS = [['dick', 'Dicke Nase', 'n'], ['riesig', 'Riesenaugen', 'a'], ['mund', 'Riesenmund', 'm'], ['backen', 'Dicke Backen', 'k'], ['eier', 'Eierkopf', 'k'], ['mini', 'Minigesicht', 'k'], ['strudel', 'Strudel', 'k'], ['comic', 'Comic', 'f'], ['negativ', 'Negativ', 'f'], ['clown', 'Clownsnase', 'n'], ['kuller', 'Kulleraugen', 'a'], ['brille', 'Sonnenbrille', 'a'], ['bart', 'Schnurrbart', 'b']];
+/* Verformungen je Gesicht: [x, y, Radius, Staerke, Drehung] in Augenabstaenden; Staerke > 0 vergroessert, < 0 verkleinert */
+var FORM = { eier: [[0, -.75, 1.75, .55]], backen: [[-.8, .9, 1, .72], [.8, .9, 1, .72]], mini: [[0, .5, 1.9, -1]], strudel: [[0, .5, 1.75, 0, 2.4]], riesig: [[-.5, 0, .6, .72], [.5, 0, .6, .72]], dick: [[0, .55, .98, .76]], mund: [[0, 1.12, 1.1, .72]] };
 /* Lupe: vergroessert alles rund um einen Punkt */
-function beule(c, mx, my, r, k) {
+function beule(c, mx, my, r, k, dreh) {
   var x0 = Math.max(0, Math.floor(mx - r)), y0 = Math.max(0, Math.floor(my - r)), b = Math.min(c.canvas.width, Math.ceil(mx + r)) - x0, h = Math.min(c.canvas.height, Math.ceil(my + r)) - y0; if (b < 3 || h < 3) return;
   var q = c.getImageData(x0, y0, b, h), z = c.createImageData(b, h), s = q.data, d = z.data;
-  for (var y = 0; y < h; y++) for (var x = 0; x < b; x++) { var dx = x + x0 - mx, dy = y + y0 - my, t = (dx * dx + dy * dy) / (r * r), f = t < 1 ? 1 - k * (1 - t) * (1 - t) : 1; punkt(s, b, h, mx + dx * f - x0, my + dy * f - y0, d, (y * b + x) * 4); }
+  for (var y = 0; y < h; y++) for (var x = 0; x < b; x++) { var dx = x + x0 - mx, dy = y + y0 - my, t = (dx * dx + dy * dy) / (r * r), f = t < 1 ? 1 - k * (1 - t) * (1 - t) : 1; w = t < 1 && dreh ? dreh * (1 - t) * (1 - t) : 0, co = Math.cos(w), si = Math.sin(w); punkt(s, b, h, mx + (dx * co - dy * si) * f - x0, my + (dx * si + dy * co) * f - y0, d, (y * b + x) * 4); }
   c.putImageData(z, x0, y0);
 }
 function punkt(s, b, h, x, y, d, o) { x = Math.min(b - 1.001, Math.max(0, x)); y = Math.min(h - 1.001, Math.max(0, y)); var X = x | 0, Y = y | 0, u = x - X, v = y - Y, i = (Y * b + X) * 4, j = i + b * 4; for (var k = 0; k < 3; k++) d[o + k] = (s[i + k] * (1 - u) + s[i + 4 + k] * u) * (1 - v) + (s[j + k] * (1 - u) + s[j + 4 + k] * u) * v; d[o + 3] = 255; }
-function spiegel(c) { var b = c.canvas.width, h = c.canvas.height, q = c.getImageData(0, 0, b, h), z = c.createImageData(b, h), A = b * .055, B = h * .035; for (var y = 0; y < h; y++) { var sx = Math.sin(y / h * 13) * A; for (var x = 0; x < b; x++) punkt(q.data, b, h, x + sx, y + Math.sin(x / b * 9) * B, z.data, (y * b + x) * 4); } c.putImageData(z, 0, 0); }
+function weich(g, b, h, r) { for (var lauf = 0; lauf < 2; lauf++) { var z = new Float32Array(g.length), x, y, su, i; for (y = 0; y < h; y++) { su = 0; for (x = -r; x <= r; x++) su += g[y * b + Math.min(b - 1, Math.max(0, x))]; for (x = 0; x < b; x++) { z[y * b + x] = su / (2 * r + 1); su += g[y * b + Math.min(b - 1, x + r + 1)] - g[y * b + Math.max(0, x - r)]; } } g = new Float32Array(z.length); for (x = 0; x < b; x++) { su = 0; for (y = -r; y <= r; y++) su += z[Math.min(h - 1, Math.max(0, y)) * b + x]; for (y = 0; y < h; y++) { g[y * b + x] = su / (2 * r + 1); su += z[Math.min(h - 1, y + r + 1) * b + x] - z[Math.max(0, y - r) * b + x]; } } } return g; }
+/* ganzes Bild: 'comic' = wenige Flaechen mit dunklen Umrissen, 'negativ' = hell und dunkel vertauscht */
+function filmen(c, art) {
+  var b = c.canvas.width, h = c.canvas.height, q = c.getImageData(0, 0, b, h), d = q.data, n = b * h, i, g = new Float32Array(n), hi = new Uint32Array(256), v;
+  if (art === 'negativ') { for (i = 0; i < d.length; i += 4) { d[i] = 255 - d[i]; d[i + 1] = 255 - d[i + 1]; d[i + 2] = 255 - d[i + 2]; } c.putImageData(q, 0, 0); return; }
+  for (i = 0; i < n; i++) { v = d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114; hi[v | 0]++; g[i] = v; } var lo = 0, ho = 255, s = 0; while (lo < 120 && (s += hi[lo]) < n * .02) lo++; s = 0; while (ho > 135 && (s += hi[ho]) < n * .02) ho--;
+  for (i = 0; i < n; i++) g[i] = 255 * Math.pow(Math.min(1, Math.max(0, (g[i] - lo) / (ho - lo))), .75);
+  var r = Math.max(1, Math.round(Math.max(b, h) / 700)), fein = weich(g, b, h, r), grob = weich(g, b, h, r * 3), fl = weich(g, b, h, r * 2);
+  for (i = 0; i < n; i++) { v = fl[i] < 55 ? 20 : fl[i] < 110 ? 105 : fl[i] < 165 ? 185 : 255; var k = Math.max(0, Math.min(1, (grob[i] - fein[i] - 5) / 9)); v = v * (1 - k) + 8 * k; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; } c.putImageData(q, 0, 0);
+}
 function form(c, f, farbe, strich) { c.beginPath(); f(c); c.closePath(); if (farbe) { c.fillStyle = farbe; c.fill(); } if (strich) { c.lineWidth = strich; c.strokeStyle = '#111'; c.lineJoin = 'round'; c.stroke(); } }
 function kreis(c, x, y, r, farbe, strich) { form(c, function () { c.arc(x, y, r, 0, 7); }, farbe, strich); }
 var MALER = {
@@ -25,8 +36,8 @@ var MALER = {
 /* an = {clown:1,…}, gr = Groesse der Effekte. Reihenfolge: erst verzerren, dann malen. */
 function spassMalen(img, an, gesichter, gr) {
   var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, f = Math.min(1, 2400 / Math.max(iw, ih)), k = leinwand(Math.round(iw * f), Math.round(ih * f)), c = k.getContext('2d', { willReadFrequently: true }), B = k.width; c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0, k.width, k.height); gr = gr || 1;
-  if (an.dick || an.riesig) gesichter.forEach(function (g) { var d = g.d * B, co = Math.cos(g.a) * d, si = Math.sin(g.a) * d, o = function (x, y, r, s) { beule(c, g.x * B + x * co - y * si, g.y * B + x * si + y * co, r * d * gr, s); }; if (an.riesig) { o(-.5, 0, .52, .56); o(.5, 0, .52, .56); } if (an.dick) o(0, .55, .8, .62); });
-  if (an.welle) spiegel(c);
+  gesichter.forEach(function (g) { var d = g.d * B, co = Math.cos(g.a) * d, si = Math.sin(g.a) * d; Object.keys(FORM).forEach(function (n) { if (an[n]) FORM[n].forEach(function (o) { beule(c, g.x * B + o[0] * co - o[1] * si, g.y * B + o[0] * si + o[1] * co, o[2] * d * gr, o[3], o[4]); }); }); });
+  if (an.comic || an.negativ) filmen(c, an.comic ? 'comic' : 'negativ');
   gesichter.forEach(function (g, i) { SPASS.slice().reverse().forEach(function (s) { if (!an[s[0]] || !MALER[s[0]]) return; c.save(); c.translate(g.x * B, g.y * B); c.rotate(g.a); c.scale(g.d * B, g.d * B); var m = { clown: .62, bart: 1 }[s[0]] || 0; c.translate(0, m); c.scale(gr, gr); c.translate(0, -m); MALER[s[0]](c, i); c.restore(); }); });
   return k;
 }
