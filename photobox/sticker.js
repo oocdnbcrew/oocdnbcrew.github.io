@@ -25,7 +25,7 @@ function datAn(e) { return e.dat === undefined ? e.typ === 'ooc' : !!e.dat; }
 var LOGOS = { ks: 1, cb: 1, oa: 1, vn: 1, ril: 1 };
 async function fussMalen(e) {
   var k = leinwand(ST.B, ST.H - ST.FY), c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, k.width, k.height); c.fillStyle = '#000'; c.textBaseline = 'middle';
-  var qr = e.qr !== false, br = qr ? 556 : 768, mitte = ST.R + br / 2, s = SCHRIFT[e.stil] || SCHRIFT.modern, z1 = (e.zeile1 || '').trim(), z2 = (e.zeile2 || '').trim();
+  var qr = e.typ !== 'verleih' && e.qr !== false, br = qr ? 556 : 768, mitte = ST.R + br / 2, s = SCHRIFT[e.stil] || SCHRIFT.modern, z1 = (e.zeile1 || (e.typ === 'verleih' ? e.name : '') || '').trim(), z2 = (e.zeile2 || '').trim();
   c.textAlign = 'center';
   if (LOGOS[e.logo] || e.logo === 'ooc') {
     var l = schwarz(await bildLaden(e.logo + '.png'));

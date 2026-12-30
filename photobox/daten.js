@@ -12,7 +12,7 @@ var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var GERAET = merk.lies('geraet') || (function () { var g = zufall(16, ABC); merk.setz('geraet', g); return g; })();
 var NEU_EVENT = { typ: 'ooc', art: 'party', name: 'Kabelsalat', album: 'Kabelsalat', zeile1: '', zeile2: '', datum: '', look: 'ooc', stil: 'fett', symbol: 'kein', logo: 'ks', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, druck: true, fertig: true };
 var NEU_VERLEIH = { typ: 'verleih', art: 'hochzeit', name: '', zeile1: '', zeile2: '', datum: '', look: 'elegant', stil: 'elegant', symbol: 'herz', logo: 'kein', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, druck: true, fertig: false };
-var MIETER_DARF = ['art', 'name', 'zeile1', 'zeile2', 'datum', 'look', 'stil', 'symbol', 'rahmen', 'gruss', 'proGast', 'galerie', 'druck', 'fertig', 'fuss', 'dat', 'spass'];
+var MIETER_DARF = ['art', 'name', 'zeile1', 'zeile2', 'datum', 'look', 'stil', 'symbol', 'rahmen', 'gruss', 'proGast', 'galerie', 'druck', 'fertig', 'fuss', 'dat', 'spass', 'sTitel', 'sName', 'sLook', 'sMitte'];
 
 var api = PROBE ? probe : async function (fn, a) {
   var r; try { r = await fetch(ONLINE ? NETZ : 'api', { method: 'POST', headers: ONLINE ? {} : { 'Content-Type': 'application/json' }, body: JSON.stringify({ fb: 1, fn: fn, a: a || {}, t: merk.lies('token', '') }) }); } catch (e) { throw new Error('netz'); }
