@@ -21,15 +21,17 @@ function symbolMalen(c, art, x, y, g) {
   c.closePath(); c.fillStyle = '#000'; c.fill(); c.restore();
 }
 /* Fussleiste einmal beim Speichern malen: dadurch sieht jeder Ausdruck gleich aus, egal welches Handy */
+function datAn(e) { return e.dat === undefined ? e.typ === 'ooc' : !!e.dat; }
+var LOGOS = { ks: 1, cb: 1, oa: 1, vn: 1 };
 async function fussMalen(e) {
   var k = leinwand(ST.B, ST.H - ST.FY), c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, k.width, k.height); c.fillStyle = '#000'; c.textBaseline = 'middle';
   var qr = e.qr !== false, br = qr ? 556 : 768, mitte = ST.R + br / 2, s = SCHRIFT[e.stil] || SCHRIFT.modern, z1 = (e.zeile1 || '').trim(), z2 = (e.zeile2 || '').trim();
   c.textAlign = 'center';
-  if (e.logo === 'ks' || e.logo === 'ooc') {
+  if (LOGOS[e.logo] || e.logo === 'ooc') {
     var l = schwarz(await bildLaden(e.logo + '.png'));
-    if (e.logo === 'ks') { var hh = z2 ? 160 : 200, f = Math.min(br / l.width, hh / l.height); c.drawImage(l, mitte - l.width * f / 2, 8, l.width * f, l.height * f); if (z2) { passend(c, z2, SCHRIFT.modern.f, 34, br); c.fillText(z2, mitte, 198); } }
+    if (LOGOS[e.logo]) { var hh = z2 ? 160 : datAn(e) && e.logo !== 'oa' ? 178 : 204, f = Math.min(br / l.width, hh / l.height); c.drawImage(l, mitte - l.width * f / 2, 6, l.width * f, l.height * f); if (z2) { passend(c, z2, SCHRIFT.modern.f, 34, br); c.fillText(z2, mitte, 184); } }
     else {
-      c.drawImage(l, ST.R + 4, 14, 196, 196); var X = ST.R + 220, B = br - 220; c.textAlign = 'left'; var t = z1 || 'OUT OF CONTROL'; if (s.gross) t = t.toUpperCase();
+      var lg = datAn(e) ? 180 : 196; c.drawImage(l, ST.R + 4, 8, lg, lg); var X = ST.R + 220, B = br - 220; c.textAlign = 'left'; var t = z1 || 'OUT OF CONTROL'; if (s.gross) t = t.toUpperCase();
       passend(c, t, s.f, 64, B); c.fillText(t, X, z2 ? 88 : 112); if (z2) { passend(c, z2, SCHRIFT.modern.f, 36, B); c.fillText(z2, X, 150); }
     }
   } else {
@@ -42,12 +44,13 @@ async function fussMalen(e) {
   var d = c.getImageData(0, 0, k.width, k.height), a = d.data; for (var i = 0; i < a.length; i += 4) { var v = (a[i] + a[i + 1] + a[i + 2]) / 3 < 140 ? 0 : 255; a[i] = a[i + 1] = a[i + 2] = v; } c.putImageData(d, 0, 0);
   return k.toDataURL('image/png');
 }
+function ausschnitt(iw, ih, lage) { var f = Math.max(ST.FB / iw, ST.FH / ih) * (lage.z || 1), sw = ST.FB / f, sh = ST.FH / f; return { x: Math.min(iw - sw, Math.max(0, lage.x * iw - sw / 2)), y: Math.min(ih - sh, Math.max(0, lage.y * ih - sh / 2)), b: sw, h: sh, f: f }; }
 /* lage = {x,y,z}: Mitte des Ausschnitts (0..1) und Zoom >= 1 */
 async function stickerMalen(img, lage, e, hell, druck) {
   var k = leinwand(ST.B, ST.H), c = k.getContext('2d', { willReadFrequently: true }), iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
   c.fillStyle = '#fff'; c.fillRect(0, 0, ST.B, ST.H); c.imageSmoothingQuality = 'high';
-  var f = Math.max(ST.FB / iw, ST.FH / ih) * (lage.z || 1), sw = ST.FB / f, sh = ST.FH / f, sx = Math.min(iw - sw, Math.max(0, lage.x * iw - sw / 2)), sy = Math.min(ih - sh, Math.max(0, lage.y * ih - sh / 2));
-  c.drawImage(img, sx, sy, sw, sh, ST.R, ST.R, ST.FB, ST.FH);
+  var au = ausschnitt(iw, ih, lage);
+  c.drawImage(img, au.x, au.y, au.b, au.h, ST.R, ST.R, ST.FB, ST.FH);
   var d = c.getImageData(ST.R, ST.R, ST.FB, ST.FH), a = d.data, n = ST.FB * ST.FH, g = new Float32Array(n), hi = new Uint32Array(256), i, v;
   for (i = 0; i < n; i++) { v = a[i * 4] * .299 + a[i * 4 + 1] * .587 + a[i * 4 + 2] * .114; g[i] = v; hi[v | 0]++; }
   var lo = 0, ho = 255, s = 0; while (lo < 120 && (s += hi[lo]) < n * .01) lo++; s = 0; while (ho > 135 && (s += hi[ho]) < n * .01) ho--;
@@ -57,11 +60,17 @@ async function stickerMalen(img, lage, e, hell, druck) {
   for (i = 0; i < n; i++) { a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = g[i]; a[i * 4 + 3] = 255; } c.putImageData(d, ST.R, ST.R);
   if (e.rahmen === 'rund') { c.fillStyle = '#fff'; c.beginPath(); c.rect(0, 0, ST.B, ST.FY - 8); c.roundRect(ST.R, ST.R, ST.FB, ST.FH, 56); c.fill('evenodd'); }
   if (e.rahmen === 'linie') { c.strokeStyle = '#fff'; c.lineWidth = 5; c.strokeRect(ST.R + 20, ST.R + 20, ST.FB - 40, ST.FH - 40); }
-  c.drawImage(await bildLaden(e.fuss || await fussMalen(e)), 0, ST.FY); return k;
+  c.drawImage(await bildLaden(e.fuss || await fussMalen(e)), 0, ST.FY);
+  if (datAn(e)) { var j = new Date(), zz = function (n) { return String(n).padStart(2, '0'); }; c.fillStyle = '#000'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = '700 23px "Segoe UI",Roboto,-apple-system,Helvetica,Arial,sans-serif'; c.fillText(zz(j.getDate()) + '.' + zz(j.getMonth() + 1) + '.' + j.getFullYear(), ST.R + 2, ST.H - 14); }
+  return k;
 }
-/* Foto fuer die Galerie: hoechstens 2048 px, bei OoC-Events immer mit Wasserzeichen */
-async function galeriefoto(img, stempel) {
-  var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, f = Math.min(1, 2048 / Math.max(iw, ih)), k = leinwand(Math.round(iw * f), Math.round(ih * f)), c = k.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0, k.width, k.height);
-  if (stempel) { var l = await bildLaden('ooc.png'), g = Math.min(k.width, k.height) * .14, r = Math.min(k.width, k.height) * .03; c.globalAlpha = .92; c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = g * .08; c.drawImage(l, k.width - g - r, k.height - g - r, g, g); }
-  return k.toDataURL('image/jpeg', .86);
+/* Foto fuer die Galerie: hoechstens 3000 px und unter 4,5 MB (mehr nimmt die KI-Kontrolle nicht).
+   Wasserzeichen nach den Galerie-Regeln (wie galerie_fuellen.py): Kabelsalat-Events Kabelsalat-Schriftzug 22 %, sonst OoC-Logo 12 %,
+   Rand 3 %, Deckkraft 92 %. Ist unten rechts sicher schon ein Logo, kommt kein zweites; im Zweifel wird gestempelt. e = Event oder null (Verleih: ohne). */
+var wzLaden = null;
+function schonLogo(img) { wzLaden = wzLaden || new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'wz.js?v=2'; s.onload = ok; s.onerror = no; document.head.append(s); }); return wzLaden.then(function () { return wzHat(img); }).catch(function () { wzLaden = null; return false; }); }
+async function galeriefoto(img, e) {
+  var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, f = Math.min(1, 3000 / Math.max(iw, ih)), k = leinwand(Math.round(iw * f), Math.round(ih * f)), c = k.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0, k.width, k.height);
+  if (e && !(await schonLogo(img))) { var ks = /kabelsalat/i.test(e.album || e.name || ''), l = await bildLaden(ks ? 'ks.png' : 'ooc.png'), m = Math.min(k.width, k.height), b = Math.round(m * (ks ? .22 : .12)), h = Math.round(b * l.naturalHeight / l.naturalWidth), r = Math.round(m * .03); c.globalAlpha = .92; c.drawImage(l, k.width - b - r, k.height - h - r, b, h); c.globalAlpha = 1; }
+  for (var q = .92; ; q -= .08) { var u = k.toDataURL('image/jpeg', q); if (u.length < 4500000 || q < .4) return u; }
 }

@@ -1,16 +1,21 @@
-/* Datenschicht: auf der Fotobox (Raspberry) echte Schnittstelle /api, auf GitHub vorerst Probebetrieb nur auf diesem Geraet */
-var PROBE = /github\.io$/.test(location.hostname) || /[?&]probe=1/.test(location.search);
-var GAST_ADRESSE = PROBE ? 'https://oocdnbcrew.github.io/photobox/' : location.origin + '/';
+/* Datenschicht: auf der Fotobox (Raspberry) die Schnittstelle /api, auf GitHub das Fotomanagement (Galerie, KI-Kontrolle, Druckliste).
+   NETZ_AN erst auf true, wenn Fotobox.gs im Fotomanagement bereitgestellt ist; bis dahin Probebetrieb nur auf diesem Geraet. */
+var NETZ_AN = false, NETZ = 'https://script.google.com/macros/s/AKfycbyaWBpl5r15zo1fiaNOlAWwAo3I6nUwL5EoqW_i1iSXLGvbCC1D9nYrSeCem9sa3KR8vQ/exec';
+var LOKAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), TESTNETZ = LOKAL && /[?&]netz=1/.test(location.search);
+if (TESTNETZ) NETZ = 'http://localhost:3493/exec';
+var ONLINE = TESTNETZ || (NETZ_AN && /github\.io$/.test(location.hostname) && !/[?&]probe=1/.test(location.search));
+var PROBE = !ONLINE && (/github\.io$/.test(location.hostname) || /[?&]probe=1/.test(location.search));
+var GAST_ADRESSE = PROBE || ONLINE ? 'https://oocdnbcrew.github.io/photobox/' : location.origin + '/';
 var merk = { lies: function (k, s) { try { var v = localStorage.getItem('fb_' + k); return v === null ? s : JSON.parse(v); } catch (e) { return s; } }, setz: function (k, v) { try { v === null ? localStorage.removeItem('fb_' + k) : localStorage.setItem('fb_' + k, JSON.stringify(v)); } catch (e) { } } };
 function zufall(n, abc) { var a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, function (b) { return abc[b % abc.length]; }).join(''); }
 var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var GERAET = merk.lies('geraet') || (function () { var g = zufall(16, ABC); merk.setz('geraet', g); return g; })();
-var NEU_EVENT = { typ: 'ooc', art: 'party', name: 'Kabelsalat', zeile1: '', zeile2: '', datum: '', look: 'ooc', stil: 'fett', symbol: 'kein', logo: 'ks', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, druck: true, fertig: true };
+var NEU_EVENT = { typ: 'ooc', art: 'party', name: 'Kabelsalat', album: 'Kabelsalat', zeile1: '', zeile2: '', datum: '', look: 'ooc', stil: 'fett', symbol: 'kein', logo: 'ks', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, druck: true, fertig: true };
 var NEU_VERLEIH = { typ: 'verleih', art: 'hochzeit', name: '', zeile1: '', zeile2: '', datum: '', look: 'elegant', stil: 'elegant', symbol: 'herz', logo: 'kein', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, druck: true, fertig: false };
-var MIETER_DARF = ['art', 'name', 'zeile1', 'zeile2', 'datum', 'look', 'stil', 'symbol', 'rahmen', 'gruss', 'proGast', 'galerie', 'druck', 'fertig', 'fuss'];
+var MIETER_DARF = ['art', 'name', 'zeile1', 'zeile2', 'datum', 'look', 'stil', 'symbol', 'rahmen', 'gruss', 'proGast', 'galerie', 'druck', 'fertig', 'fuss', 'dat', 'spass'];
 
 var api = PROBE ? probe : async function (fn, a) {
-  var r; try { r = await fetch('api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fn: fn, a: a || {}, t: merk.lies('token', '') }) }); } catch (e) { throw new Error('netz'); }
+  var r; try { r = await fetch(ONLINE ? NETZ : 'api', { method: 'POST', headers: ONLINE ? {} : { 'Content-Type': 'application/json' }, body: JSON.stringify({ fb: 1, fn: fn, a: a || {}, t: merk.lies('token', '') }) }); } catch (e) { throw new Error('netz'); }
   var j = await r.json().catch(function () { return { fehler: 'netz' }; }); if (j.fehler) throw new Error(j.fehler); return j;
 };
 
@@ -29,7 +34,7 @@ async function probe(fn, a) {
     var l = await alle(), schon = l.filter(function (f) { return f.geraet === GERAET && f.druck && !f.test; }).length;
     if (a.sticker && !a.test) { if (!e.druck) throw new Error('aus'); if (e.proGast && schon >= e.proGast) throw new Error('limit'); }
     var f = { id: zufall(12, ABC), zeit: jetzt, geraet: GERAET, bild: a.bild, sticker: a.sticker || null, druck: a.sticker ? jetzt : 0, test: !!a.test };
-    await dbTu('readwrite', function (s) { return s.put(f); }); if (f.druck) { box.papier = Math.max(0, box.papier - 1); merk.setz('box', box); } return { id: f.id, platz: 1 };
+    await dbTu('readwrite', function (s) { return s.put(f); }); if (f.druck) { box.papier = Math.max(0, box.papier - 1); merk.setz('box', box); } return { id: f.id, stand: f.druck ? 'wartet' : 'nur' };
   }
   if (fn === 'stand') { var x = (await alle()).find(function (f) { return f.id === a.id; }); return { stand: x ? stand(x) : 'weg', platz: 1 }; }
   if (fn === 'meine') return { fotos: (await alle()).filter(function (f) { return f.geraet === GERAET && !f.test; }).map(function (f) { return { id: f.id, url: f.bild, stand: stand(f) }; }) };
