@@ -1,6 +1,6 @@
 /* Datenschicht: auf der Fotobox (Raspberry) die Schnittstelle /api, auf GitHub das Fotomanagement (Galerie, KI-Kontrolle, Druckliste).
-   NETZ_AN erst auf true, wenn Fotobox.gs im Fotomanagement bereitgestellt ist; bis dahin Probebetrieb nur auf diesem Geraet. */
-var NETZ_AN = false, NETZ = 'https://script.google.com/macros/s/AKfycbyaWBpl5r15zo1fiaNOlAWwAo3I6nUwL5EoqW_i1iSXLGvbCC1D9nYrSeCem9sa3KR8vQ/exec';
+   NETZ_AN = true seit 30.12.2026 (Fotomanagement V117). Probebetrieb nur noch mit ?probe=1. */
+var NETZ_AN = true, NETZ = 'https://script.google.com/macros/s/AKfycbyaWBpl5r15zo1fiaNOlAWwAo3I6nUwL5EoqW_i1iSXLGvbCC1D9nYrSeCem9sa3KR8vQ/exec';
 var LOKAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), TESTNETZ = LOKAL && /[?&]netz=1/.test(location.search);
 if (TESTNETZ) NETZ = 'http://localhost:3493/exec';
 var ONLINE = TESTNETZ || (NETZ_AN && /github\.io$/.test(location.hostname) && !/[?&]probe=1/.test(location.search));
