@@ -10,7 +10,7 @@ var merk = { lies: function (k, s) { try { var v = localStorage.getItem('fb_' + 
 function zufall(n, abc) { var a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, function (b) { return abc[b % abc.length]; }).join(''); }
 var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var GERAET = merk.lies('geraet') || (function () { var g = zufall(16, ABC); merk.setz('geraet', g); return g; })();
-var NEU_EVENT = { typ: 'ooc', art: 'party', name: 'Kabelsalat', album: 'Kabelsalat', zeile1: '', zeile2: '', datum: '', look: 'ooc', stil: 'fett', symbol: 'kein', logo: 'ks', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, druck: true, fertig: true };
+var NEU_EVENT = { typ: 'ooc', art: 'party', name: 'Kabelsalat', album: 'Kabelsalat', zeile1: '', zeile2: '', datum: '', look: 'ooc', stil: 'fett', symbol: 'kein', logo: 'ks', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, direkt: true, druck: true, fertig: true };
 var NEU_VERLEIH = { typ: 'verleih', art: 'hochzeit', name: '', zeile1: '', zeile2: '', datum: '', look: 'elegant', stil: 'elegant', symbol: 'herz', logo: 'kein', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, druck: true, fertig: false };
 var MIETER_DARF = ['art', 'name', 'zeile1', 'zeile2', 'datum', 'look', 'stil', 'symbol', 'rahmen', 'gruss', 'proGast', 'galerie', 'druck', 'fertig', 'fuss', 'dat', 'spass', 'sTitel', 'sName', 'sLook', 'sMitte'];
 

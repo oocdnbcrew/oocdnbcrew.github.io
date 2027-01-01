@@ -24,7 +24,8 @@ function symbolMalen(c, art, x, y, g) {
 function datAn(e) { return e.dat === undefined ? e.typ === 'ooc' : !!e.dat; }
 var LOGOS = { ks: 1, cb: 1, oa: 1, vn: 1, ril: 1 };
 /* Galerie-Hinweis ganz unten rechts, nur OoC-Events (Verleih: keine Werbung, private Fotos). Datum steht links daneben. */
-function hinweisAn(e) { return e.typ === 'ooc'; }
+function direktAn(e) { return e.typ !== 'ooc' || e.direkt !== false; } /* false: Fotos warten erst auf Freigabe, also keinen Galerie-Hinweis drucken */
+function hinweisAn(e) { return e.typ === 'ooc' && direktAn(e); }
 function hinweisMalen(c, e) { var b = 768 - (datAn(e) ? 150 : 0), t = 'Want this pic in colour and best quality? ' + (e.qr !== false ? 'Scan the code for our photo gallery!' : 'Find it in our online photo gallery!'); c.fillStyle = '#000'; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; var f = '600 %px "Segoe UI",Roboto,-apple-system,Helvetica,Arial,sans-serif', g = 21; do { c.font = f.replace('%', g); g -= .5; } while (c.measureText(t).width > b && g > 14); c.fillText(t, ST.R + 766, ST.H - 13); }
 async function fussMalen(e) {
   var k = leinwand(ST.B, ST.H - ST.FY), c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, k.width, k.height); c.fillStyle = '#000'; c.textBaseline = 'middle';
@@ -72,7 +73,7 @@ async function stickerMalen(img, lage, e, hell, druck) {
   for (i = 0; i < n; i++) { a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = g[i]; a[i * 4 + 3] = 255; } c.putImageData(d, ST.R, ST.R);
   if (e.rahmen === 'rund') { c.fillStyle = '#fff'; c.beginPath(); c.rect(0, 0, ST.B, ST.FY - 8); c.roundRect(ST.R, ST.R, ST.FB, ST.FH, 56); c.fill('evenodd'); }
   if (e.rahmen === 'linie') { c.strokeStyle = '#fff'; c.lineWidth = 5; c.strokeRect(ST.R + 20, ST.R + 20, ST.FB - 40, ST.FH - 40); }
-  c.drawImage(await bildLaden((!hinweisAn(e) && e.fuss) || await fussMalen(e)), 0, ST.FY); /* OoC immer frisch: gespeicherte Fussleisten kennen den Hinweis nicht */
+  c.drawImage(await bildLaden((e.typ !== 'ooc' && e.fuss) || await fussMalen(e)), 0, ST.FY); /* OoC immer frisch: gespeicherte Fussleisten kennen den Hinweis nicht */
   if (datAn(e)) { var j = new Date(), zz = function (n) { return String(n).padStart(2, '0'); }; c.fillStyle = '#000'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = '700 23px "Segoe UI",Roboto,-apple-system,Helvetica,Arial,sans-serif'; c.fillText(zz(j.getDate()) + '.' + zz(j.getMonth() + 1) + '.' + j.getFullYear(), ST.R + 2, ST.H - 14); }
   if (hinweisAn(e)) hinweisMalen(c, e);
   return k;
