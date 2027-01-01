@@ -23,15 +23,18 @@ function symbolMalen(c, art, x, y, g) {
 /* Fussleiste einmal beim Speichern malen: dadurch sieht jeder Ausdruck gleich aus, egal welches Handy */
 function datAn(e) { return e.dat === undefined ? e.typ === 'ooc' : !!e.dat; }
 var LOGOS = { ks: 1, cb: 1, oa: 1, vn: 1, ril: 1 };
+/* Galerie-Hinweis ganz unten rechts, nur OoC-Events (Verleih: keine Werbung, private Fotos). Datum steht links daneben. */
+function hinweisAn(e) { return e.typ === 'ooc'; }
+function hinweisMalen(c, e) { var b = 768 - (datAn(e) ? 150 : 0), t = 'Want this pic in colour and best quality? ' + (e.qr !== false ? 'Scan the code for our photo gallery!' : 'Find it in our online photo gallery!'); c.fillStyle = '#000'; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; var f = '600 %px "Segoe UI",Roboto,-apple-system,Helvetica,Arial,sans-serif', g = 21; do { c.font = f.replace('%', g); g -= .5; } while (c.measureText(t).width > b && g > 14); c.fillText(t, ST.R + 766, ST.H - 13); }
 async function fussMalen(e) {
   var k = leinwand(ST.B, ST.H - ST.FY), c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, k.width, k.height); c.fillStyle = '#000'; c.textBaseline = 'middle';
   var qr = e.typ !== 'verleih' && e.qr !== false, br = qr ? 556 : 768, mitte = ST.R + br / 2, s = SCHRIFT[e.stil] || SCHRIFT.modern, z1 = (e.zeile1 || (e.typ === 'verleih' ? e.name : '') || '').trim(), z2 = (e.zeile2 || '').trim();
   c.textAlign = 'center';
   if (LOGOS[e.logo] || e.logo === 'ooc') {
     var l = schwarz(await bildLaden(e.logo + '.png'));
-    if (LOGOS[e.logo]) { var hh = z2 ? 160 : datAn(e) && e.logo !== 'oa' ? 178 : 204, f = Math.min(br / l.width, hh / l.height); c.drawImage(l, mitte - l.width * f / 2, 6, l.width * f, l.height * f); if (z2) { passend(c, z2, SCHRIFT.modern.f, 34, br); c.fillText(z2, mitte, 184); } }
+    if (LOGOS[e.logo]) { var hh = z2 ? (hinweisAn(e) ? 148 : 160) : hinweisAn(e) ? 180 : datAn(e) && e.logo !== 'oa' ? 178 : 204, f = Math.min(br / l.width, hh / l.height); c.drawImage(l, mitte - l.width * f / 2, 6, l.width * f, l.height * f); if (z2) { passend(c, z2, SCHRIFT.modern.f, 34, br); c.fillText(z2, mitte, hinweisAn(e) ? 174 : 184); } }
     else {
-      var lg = datAn(e) ? 180 : 196; c.drawImage(l, ST.R + 4, 8, lg, lg); var X = ST.R + 220, B = br - 220; c.textAlign = 'left'; var t = z1 || 'OUT OF CONTROL'; if (s.gross) t = t.toUpperCase();
+      var lg = datAn(e) || hinweisAn(e) ? 180 : 196; c.drawImage(l, ST.R + 4, 8, lg, lg); var X = ST.R + 220, B = br - 220; c.textAlign = 'left'; var t = z1 || 'OUT OF CONTROL'; if (s.gross) t = t.toUpperCase();
       passend(c, t, s.f, 64, B); c.fillText(t, X, z2 ? 88 : 112); if (z2) { passend(c, z2, SCHRIFT.modern.f, 36, B); c.fillText(z2, X, 150); }
     }
   } else {
@@ -40,7 +43,7 @@ async function fussMalen(e) {
     if (z2) { passend(c, z2, s.gross ? SCHRIFT.modern.f : s.f, 40, br - 110); c.fillText(z2, mitte, 166); }
     if (e.symbol && e.symbol !== 'kein') { var w = z2 ? c.measureText(z2).width / 2 + 32 : 30; symbolMalen(c, e.symbol, mitte - w, 166, 30); symbolMalen(c, e.symbol, mitte + w, 166, 30); }
   }
-  if (qr) qrMalen(c, e.qrZiel || LINKSEITE, 588, 14, 196, await bildLaden('ooc.png'));
+  if (qr) qrMalen(c, e.qrZiel || LINKSEITE, hinweisAn(e) ? 592 : 588, hinweisAn(e) ? 0 : 14, hinweisAn(e) ? 192 : 196, await bildLaden('ooc.png'));
   var d = c.getImageData(0, 0, k.width, k.height), a = d.data; for (var i = 0; i < a.length; i += 4) { var v = (a[i] + a[i + 1] + a[i + 2]) / 3 < 140 ? 0 : 255; a[i] = a[i + 1] = a[i + 2] = v; } c.putImageData(d, 0, 0);
   return k.toDataURL('image/png');
 }
@@ -69,8 +72,9 @@ async function stickerMalen(img, lage, e, hell, druck) {
   for (i = 0; i < n; i++) { a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = g[i]; a[i * 4 + 3] = 255; } c.putImageData(d, ST.R, ST.R);
   if (e.rahmen === 'rund') { c.fillStyle = '#fff'; c.beginPath(); c.rect(0, 0, ST.B, ST.FY - 8); c.roundRect(ST.R, ST.R, ST.FB, ST.FH, 56); c.fill('evenodd'); }
   if (e.rahmen === 'linie') { c.strokeStyle = '#fff'; c.lineWidth = 5; c.strokeRect(ST.R + 20, ST.R + 20, ST.FB - 40, ST.FH - 40); }
-  c.drawImage(await bildLaden(e.fuss || await fussMalen(e)), 0, ST.FY);
+  c.drawImage(await bildLaden((!hinweisAn(e) && e.fuss) || await fussMalen(e)), 0, ST.FY); /* OoC immer frisch: gespeicherte Fussleisten kennen den Hinweis nicht */
   if (datAn(e)) { var j = new Date(), zz = function (n) { return String(n).padStart(2, '0'); }; c.fillStyle = '#000'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = '700 23px "Segoe UI",Roboto,-apple-system,Helvetica,Arial,sans-serif'; c.fillText(zz(j.getDate()) + '.' + zz(j.getMonth() + 1) + '.' + j.getFullYear(), ST.R + 2, ST.H - 14); }
+  if (hinweisAn(e)) hinweisMalen(c, e);
   return k;
 }
 /* Foto fuer die Galerie: hoechstens 3000 px und unter 4,5 MB (mehr nimmt die KI-Kontrolle nicht).
