@@ -45,6 +45,13 @@ async function fussMalen(e) {
   return k.toDataURL('image/png');
 }
 function ausschnitt(iw, ih, lage) { var f = Math.max(ST.FB / iw, ST.FH / ih) * (lage.z || 1), sw = ST.FB / f, sh = ST.FH / f; return { x: Math.min(iw - sw, Math.max(0, lage.x * iw - sw / 2)), y: Math.min(ih - sh, Math.max(0, lage.y * ih - sh / 2)), b: sw, h: sh, f: f }; }
+/* weichzeichnen: drei schnelle Mittelwert-Durchgaenge in beide Richtungen, Rand wird verlaengert */
+function weich(q, W, H, r) {
+  var a = Float32Array.from(q), b = new Float32Array(a.length), n = 2 * r + 1;
+  var zug = function (v, z, start, schritt, len) { var s = 0, k; for (k = -r; k <= r; k++) s += v[start + schritt * Math.min(len - 1, Math.max(0, k))]; for (k = 0; k < len; k++) { z[start + schritt * k] = s / n; s += v[start + schritt * Math.min(len - 1, k + r + 1)] - v[start + schritt * Math.max(0, k - r)]; } };
+  for (var d = 0; d < 3; d++) { for (var y = 0; y < H; y++) zug(a, b, y * W, 1, W); for (var x = 0; x < W; x++) zug(b, a, x, W, H); }
+  return a;
+}
 /* lage = {x,y,z}: Mitte des Ausschnitts (0..1) und Zoom >= 1 */
 async function stickerMalen(img, lage, e, hell, druck) {
   var k = leinwand(ST.B, ST.H), c = k.getContext('2d', { willReadFrequently: true }), iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
@@ -54,9 +61,11 @@ async function stickerMalen(img, lage, e, hell, druck) {
   var d = c.getImageData(ST.R, ST.R, ST.FB, ST.FH), a = d.data, n = ST.FB * ST.FH, g = new Float32Array(n), hi = new Uint32Array(256), i, v;
   for (i = 0; i < n; i++) { v = a[i * 4] * .299 + a[i * 4 + 1] * .587 + a[i * 4 + 2] * .114; g[i] = v; hi[v | 0]++; }
   var lo = 0, ho = 255, s = 0; while (lo < 120 && (s += hi[lo]) < n * .01) lo++; s = 0; while (ho > 135 && (s += hi[ho]) < n * .01) ho--;
-  var gm = hell || .62, lut = new Float32Array(256); for (i = 0; i < 256; i++) lut[i] = 255 * (.05 + .95 * Math.pow(Math.min(1, Math.max(0, (i - lo) / (ho - lo))), gm));
-  for (i = 0; i < n; i++) g[i] = lut[g[i] | 0];
-  if (druck) { var W = ST.FB; for (var y = 0; y < ST.FH; y++) for (var x = 0; x < W; x++) { i = y * W + x; var o = g[i], w = o < 128 ? 0 : 255, q = o - w; g[i] = w; if (x + 1 < W) g[i + 1] += q * 7 / 16; if (y + 1 < ST.FH) { if (x) g[i + W - 1] += q * 3 / 16; g[i + W] += q * 5 / 16; if (x + 1 < W) g[i + W + 1] += q / 16; } } }
+  /* Abstimmung B3 (Probedruck 01.01.2027): mehr Tiefe durch oertlichen Kontrast, dann Helligkeit, dann Kanten schaerfen */
+  var gm = hell || .62; for (i = 0; i < n; i++) g[i] = Math.min(1, Math.max(0, (g[i] - lo) / (ho - lo)));
+  var m = weich(g, ST.FB, ST.FH, 80); for (i = 0; i < n; i++) g[i] = .05 + .95 * Math.pow(Math.min(1, Math.max(0, g[i] + .55 * (g[i] - m[i]))), gm);
+  var f1 = weich(g, ST.FB, ST.FH, 1), f3 = weich(g, ST.FB, ST.FH, 3); for (i = 0; i < n; i++) g[i] = 255 * Math.min(1, Math.max(0, g[i] + .9 * (g[i] - f1[i]) + .45 * (g[i] - f3[i])));
+  if (druck) { var W = ST.FB; for (var y = 0; y < ST.FH; y++) { var z = y & 1 ? -1 : 1; for (var j0 = 0; j0 < W; j0++) { var x = z > 0 ? j0 : W - 1 - j0, vor = x + z, hin = x - z; i = y * W + x; var o = g[i], w = o < 128 ? 0 : 255, q = o - w; g[i] = w; if (vor >= 0 && vor < W) g[i + z] += q * 7 / 16; if (y + 1 < ST.FH) { if (hin >= 0 && hin < W) g[i + W - z] += q * 3 / 16; g[i + W] += q * 5 / 16; if (vor >= 0 && vor < W) g[i + W + z] += q / 16; } } } }
   for (i = 0; i < n; i++) { a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = g[i]; a[i * 4 + 3] = 255; } c.putImageData(d, ST.R, ST.R);
   if (e.rahmen === 'rund') { c.fillStyle = '#fff'; c.beginPath(); c.rect(0, 0, ST.B, ST.FY - 8); c.roundRect(ST.R, ST.R, ST.FB, ST.FH, 56); c.fill('evenodd'); }
   if (e.rahmen === 'linie') { c.strokeStyle = '#fff'; c.lineWidth = 5; c.strokeRect(ST.R + 20, ST.R + 20, ST.FB - 40, ST.FH - 40); }
