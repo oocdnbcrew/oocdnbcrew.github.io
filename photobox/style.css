@@ -99,3 +99,4 @@ details.kl .ein,details.kl .seg button:not([aria-pressed=true]),details.kl .wahl
 .schrah{overflow:auto;border:1px solid var(--rand);border-radius:8px}
 @media print{@page{size:A5 landscape;margin:0}body{background:none}body>*:not(.druckt){display:none!important}.druckt{position:static;overflow:visible;background:none}.druckt .kopf,.druckt .nd{display:none!important}.druckt .w{padding:0;max-width:none}.schrah{border:0;overflow:visible}.schild{zoom:1!important}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}.dreh{animation-duration:2s}}
+.licht{max-width:330px;margin:12px auto 0;border:1px solid var(--rand,#8884);border-radius:14px;padding:0 14px;text-align:center}.licht summary{cursor:pointer;padding:12px 0;font-size:15px;font-weight:600;list-style-position:inside}.licht .zoom{margin:6px auto 10px}.licht .zoom span{width:84px;flex:none;text-align:left}.licht .ik{width:auto;padding:0 16px;margin:2px auto 14px;font-size:14px}

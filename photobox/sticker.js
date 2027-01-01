@@ -56,7 +56,7 @@ function weich(q, W, H, r) {
   for (var d = 0; d < 3; d++) { for (var y = 0; y < H; y++) zug(a, b, y * W, 1, W); for (var x = 0; x < W; x++) zug(b, a, x, W, H); }
   return a;
 }
-/* lage = {x,y,z}: Mitte des Ausschnitts (0..1) und Zoom >= 1 */
+/* lage = {x,y,z}: Mitte des Ausschnitts (0..1) und Zoom >= 1; hl/ko = Helligkeit/Kontrast vom Gast (-1..1, 0 = wie von der Box vorgegeben) */
 async function stickerMalen(img, lage, e, hell, druck) {
   var k = leinwand(ST.B, ST.H), c = k.getContext('2d', { willReadFrequently: true }), iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
   c.fillStyle = '#fff'; c.fillRect(0, 0, ST.B, ST.H); c.imageSmoothingQuality = 'high';
@@ -66,8 +66,9 @@ async function stickerMalen(img, lage, e, hell, druck) {
   for (i = 0; i < n; i++) { v = a[i * 4] * .299 + a[i * 4 + 1] * .587 + a[i * 4 + 2] * .114; g[i] = v; hi[v | 0]++; }
   var lo = 0, ho = 255, s = 0; while (lo < 120 && (s += hi[lo]) < n * .01) lo++; s = 0; while (ho > 135 && (s += hi[ho]) < n * .01) ho--;
   /* Abstimmung B3 (Probedruck 01.01.2027): mehr Tiefe durch oertlichen Kontrast, dann Helligkeit, dann Kanten schaerfen */
-  var gm = hell || .62; for (i = 0; i < n; i++) g[i] = Math.min(1, Math.max(0, (g[i] - lo) / (ho - lo)));
+  var gm = (hell || .62) * Math.pow(2, -1.1 * (lage.hl || 0)), kf = Math.pow(2, 1.1 * (lage.ko || 0)); for (i = 0; i < n; i++) g[i] = Math.min(1, Math.max(0, (g[i] - lo) / (ho - lo)));
   var m = weich(g, ST.FB, ST.FH, 80); for (i = 0; i < n; i++) g[i] = .05 + .95 * Math.pow(Math.min(1, Math.max(0, g[i] + .55 * (g[i] - m[i]))), gm);
+  if (kf !== 1) for (i = 0; i < n; i++) g[i] = Math.min(1, Math.max(0, .5 + (g[i] - .5) * kf));
   var f1 = weich(g, ST.FB, ST.FH, 1), f3 = weich(g, ST.FB, ST.FH, 3); for (i = 0; i < n; i++) g[i] = 255 * Math.min(1, Math.max(0, g[i] + .9 * (g[i] - f1[i]) + .45 * (g[i] - f3[i])));
   if (druck) { var W = ST.FB; for (var y = 0; y < ST.FH; y++) { var z = y & 1 ? -1 : 1; for (var j0 = 0; j0 < W; j0++) { var x = z > 0 ? j0 : W - 1 - j0, vor = x + z, hin = x - z; i = y * W + x; var o = g[i], w = o < 128 ? 0 : 255, q = o - w; g[i] = w; if (vor >= 0 && vor < W) g[i + z] += q * 7 / 16; if (y + 1 < ST.FH) { if (hin >= 0 && hin < W) g[i + W - z] += q * 3 / 16; g[i + W] += q * 5 / 16; if (vor >= 0 && vor < W) g[i + W + z] += q / 16; } } } }
   for (i = 0; i < n; i++) { a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = g[i]; a[i * 4 + 3] = 255; } c.putImageData(d, ST.R, ST.R);

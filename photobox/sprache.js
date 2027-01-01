@@ -1,5 +1,6 @@
 /* Deutsch ist die Grundlage; Gaeste- und Mieterseite in DE/EN/FR/NL, Admin nur Deutsch */
 var T = {
+  'Helligkeit und Kontrast': ['Brightness and contrast', 'Luminosité et contraste', 'Helderheid en contrast'], 'Helligkeit': ['Brightness', 'Luminosité', 'Helderheid'], 'Kontrast': ['Contrast', 'Contraste', 'Contrast'], 'Zurücksetzen': ['Reset', 'Réinitialiser', 'Herstellen'],
   'Fotocontest läuft!': ['Photo contest is on!', 'Concours photo en cours !', 'Fotowedstrijd is bezig!'], 'Mach ein Foto und setz danach das Häkchen zum Mitmachen. Die meisten Stimmen gewinnen.': ['Take a photo, then tick the box to join. Most votes wins.', 'Prends une photo, puis coche la case pour participer. Le plus de votes gagne.', 'Maak een foto en vink daarna het vakje aan om mee te doen. De meeste stemmen winnen.'],
   'Fotobox': ['Photobox', 'Photobox', 'Fotobox'],
   'Euer Name': ['Your name', 'Votre nom', 'Jullie naam'],
