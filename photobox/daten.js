@@ -5,7 +5,7 @@ var LOKAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), TESTNETZ = LOK
 if (TESTNETZ) NETZ = 'http://localhost:3493/exec';
 var ONLINE = TESTNETZ || (NETZ_AN && /github\.io$/.test(location.hostname) && !/[?&]probe=1/.test(location.search));
 var PROBE = !ONLINE && (/github\.io$/.test(location.hostname) || /[?&]probe=1/.test(location.search));
-var GAST_ADRESSE = PROBE || ONLINE ? 'https://oocdnbcrew.github.io/photobox/' : location.origin + '/';
+var GAST_ADRESSE = PROBE || ONLINE ? 'https://oocdnbcrew.github.io/photobox/' : 'http://10.42.0.1/'; /* feste Adresse im Box-WLAN, egal worueber der Admin offen ist */
 var merk = { lies: function (k, s) { try { var v = localStorage.getItem('fb_' + k); return v === null ? s : JSON.parse(v); } catch (e) { return s; } }, setz: function (k, v) { try { v === null ? localStorage.removeItem('fb_' + k) : localStorage.setItem('fb_' + k, JSON.stringify(v)); } catch (e) { } } };
 function zufall(n, abc) { var a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, function (b) { return abc[b % abc.length]; }).join(''); }
 var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
