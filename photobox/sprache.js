@@ -1,5 +1,6 @@
 /* Deutsch ist die Grundlage; Gaeste- und Mieterseite in DE/EN/FR/NL, Admin nur Deutsch */
 var T = {
+  'Fotocontest läuft!': ['Photo contest is on!', 'Concours photo en cours !', 'Fotowedstrijd is bezig!'], 'Mach ein Foto und setz danach das Häkchen zum Mitmachen. Die meisten Stimmen gewinnen.': ['Take a photo, then tick the box to join. Most votes wins.', 'Prends une photo, puis coche la case pour participer. Le plus de votes gagne.', 'Maak een foto en vink daarna het vakje aan om mee te doen. De meeste stemmen winnen.'],
   'Fotobox': ['Photobox', 'Photobox', 'Fotobox'],
   'Euer Name': ['Your name', 'Votre nom', 'Jullie naam'],
   'Überschrift': ['Headline', 'Titre', 'Titel'], 'Name unten': ['Name at the bottom', 'Nom en bas', 'Naam onderaan'], 'Aussehen': ['Style', 'Style', 'Stijl'], 'In der Mitte vom QR-Code': ['In the middle of the QR code', 'Au milieu du code QR', 'In het midden van de QR-code'],
@@ -50,7 +51,8 @@ var T = {
 var SPRACHEN = ['de', 'en', 'fr', 'nl'];
 /* Sprache je Ansicht (Mike 30.12.2026): Gaeste auf OoC-Events sehen Englisch, Vermietung startet in der Handysprache, Admin ist Deutsch. Eigene Wahl oben links geht vor. */
 var SPR_ART = 'spr', SPR = 'en';
-function sprachModus(m) { SPR_ART = m === 'ooc' ? 'sprOoc' : 'spr'; var s = (navigator.language || 'en').slice(0, 2).toLowerCase(); SPR = m === 'admin' ? 'de' : merk.lies(SPR_ART, null) || (m !== 'ooc' && SPRACHEN.indexOf(s) >= 0 ? s : 'en'); document.documentElement.lang = SPR; }
+/* Alle Gaesteansichten (auch OoC-Events) nehmen die Handysprache, sonst Englisch. Eine selbst gewaehlte Sprache bleibt gemerkt. Admin Deutsch. */
+function sprachModus(m) { var s = (navigator.language || 'en').slice(0, 2).toLowerCase(); SPR = m === 'admin' ? 'de' : merk.lies(SPR_ART, null) || (SPRACHEN.indexOf(s) >= 0 ? s : 'en'); document.documentElement.lang = SPR; }
 sprachModus('gast');
 function t(s, w) { var i = SPRACHEN.indexOf(SPR), r = i > 0 && T[s] ? T[s][i - 1] : s; if (w) Object.keys(w).forEach(function (k) { r = r.replace('{' + k + '}', w[k]); }); return r; }
 function datumText(d) { if (!d) return ''; var x = new Date(d + 'T12:00'); return isNaN(x) ? '' : x.toLocaleDateString(SPR === 'de' ? 'de-BE' : SPR === 'en' ? 'en-GB' : SPR + '-BE', { day: 'numeric', month: 'long', year: 'numeric' }); }

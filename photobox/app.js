@@ -50,6 +50,7 @@ async function gast() {
   var wahl = function (kam) { return h('input', { type: 'file', accept: 'image/*', capture: kam ? 'environment' : null, hidden: true, onchange: async function () { var f = this.files[0]; this.value = ''; if (f) try { await bearbeiten(f); } catch (x) { fehler(x); } } }); }, k = wahl(true), b = wahl(false), rest = h('p.hin.mitte'), meine = h('div');
   APP.replaceChildren(h('div.w', {}, kopfGast(), probeHinweis(),
     h('div.held', {}, LOGOS[e.logo] && e.look === 'ooc' ? h('h1', {}, h('img.ks', { src: e.logo + '.png', alt: e.name })) : h('h1', {}, e.name), h('p', {}, e.gruss || t('Mach ein Foto und druck es als Sticker.'))),
+    INFO.contest ? h('div.contest', { style: 'margin-bottom:14px' }, h('b', {}, '🏆 ' + t('Fotocontest läuft!')), h('br'), t('Mach ein Foto und setz danach das Häkchen zum Mitmachen. Die meisten Stimmen gewinnen.')) : null,
     INFO.box.pause && h('p.probe', {}, t('Der Drucker macht gerade Pause.')), k, b,
     knopf(t('Foto machen'), function () { k.click(); }, 'gr', 'kamera'), knopf(t('Aus deinen Fotos wählen'), function () { b.click(); }, '', 'bild'), rest,
     (e.galerie || INFO.galerieUrl) && knopf(t('Galerie'), galerie), meine));
