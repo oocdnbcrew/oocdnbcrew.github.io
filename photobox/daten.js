@@ -10,7 +10,7 @@ var merk = { lies: function (k, s) { try { var v = localStorage.getItem('fb_' + 
 function zufall(n, abc) { var a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, function (b) { return abc[b % abc.length]; }).join(''); }
 var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var GERAET = merk.lies('geraet') || (function () { var g = zufall(16, ABC); merk.setz('geraet', g); return g; })();
-var NEU_EVENT = { typ: 'ooc', art: 'party', name: 'Kabelsalat', album: 'Kabelsalat', zeile1: '', zeile2: '', datum: '', look: 'ooc', stil: 'fett', symbol: 'kein', logo: 'ks', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, direkt: true, druck: true, fertig: true };
+var NEU_EVENT = { typ: 'ooc', art: 'party', name: 'Kabelsalat', album: 'Kabelsalat', zeile1: '', zeile2: '', datum: '', look: 'ooc', stil: 'fett', symbol: 'kein', logo: 'ks', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, direkt: true, contest: false, druck: true, fertig: true };
 var NEU_VERLEIH = { typ: 'verleih', art: 'hochzeit', name: '', zeile1: '', zeile2: '', datum: '', look: 'elegant', stil: 'elegant', symbol: 'herz', logo: 'kein', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, druck: true, fertig: false };
 var MIETER_DARF = ['art', 'name', 'zeile1', 'zeile2', 'datum', 'look', 'stil', 'symbol', 'rahmen', 'gruss', 'proGast', 'galerie', 'druck', 'fertig', 'fuss', 'dat', 'spass', 'sTitel', 'sName', 'sLook', 'sMitte'];
 
@@ -28,17 +28,18 @@ async function probe(fn, a) {
   var alle = async function () { return (await dbTu('readonly', function (s) { return s.getAll(); })).sort(function (x, y) { return y.zeit - x.zeit; }); };
   var jetzt = Date.now(), stand = function (f) { if (!f.druck) return 'nur'; if (box.pause && !f.frei) return 'wartet'; var s = (jetzt - f.druck) / 1000; return s < 1.5 ? 'wartet' : s < 5 ? 'druckt' : 'fertig'; };
   var offen = function () { var o = Object.assign({}, e); delete o.code; delete o.mieter; delete o.bis; return o; }, darf = function (r) { if (!rolle || (r === 'admin' && rolle !== 'admin')) throw new Error('login'); };
-  if (fn === 'info') return { event: offen(), box: { an: true, pause: box.pause, hell: box.hell, netz: box.netz } };
+  if (fn === 'info') return { contest: e.typ === 'ooc' && e.contest === true ? 3 : 0, event: offen(), box: { an: true, pause: box.pause, hell: box.hell, netz: box.netz } };
   if (fn === 'login') { var w = (a.w || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (e.typ === 'verleih' && e.code && w === e.code) return { token: 'mieter', rolle: 'mieter' }; if (a.link) throw new Error('code'); return { token: 'admin', rolle: 'admin' }; }
   if (fn === 'foto') {
-    var l = await alle(), schon = l.filter(function (f) { return f.geraet === GERAET && f.druck && !f.test; }).length;
+    var l = await alle(), schon = l.filter(function (f) { return f.geraet === GERAET && f.druck && !f.test; }).reduce(function (n, f) { return n + (f.n || 1); }, 0);
     if (a.sticker && !a.test) { if (!e.druck) throw new Error('aus'); if (e.proGast && schon >= e.proGast) throw new Error('limit'); }
     var f = { id: zufall(12, ABC), zeit: jetzt, geraet: GERAET, bild: a.bild, sticker: a.sticker || null, druck: a.sticker ? jetzt : 0, test: !!a.test };
     await dbTu('readwrite', function (s) { return s.put(f); }); if (f.druck) { box.papier = Math.max(0, box.papier - 1); merk.setz('box', box); } return { id: f.id, stand: f.druck ? 'wartet' : 'nur' };
   }
+  if (fn === 'nachdruck') { var nl = (await alle()).filter(function (f) { return f.geraet === GERAET && !f.test; }), nd = nl.find(function (f) { return f.id === a.id; }); if (!nd || !(a.sticker || nd.sticker)) throw new Error('weg'); if (e.proGast && nl.reduce(function (n, f) { return n + (f.druck ? f.n || 1 : 0); }, 0) >= e.proGast) throw new Error('limit'); nd.n = nd.druck ? (nd.n || 1) + 1 : 1; nd.druck = jetzt; if (a.sticker) nd.sticker = a.sticker; await dbTu('readwrite', function (s) { return s.put(nd); }); return { id: nd.id, stand: 'wartet' }; }
   if (fn === 'stand') { var x = (await alle()).find(function (f) { return f.id === a.id; }); return { stand: x ? stand(x) : 'weg', platz: 1 }; }
   if (fn === 'meinweg') { var mw = (await alle()).find(function (f) { return f.id === a.id && f.geraet === GERAET; }); if (mw) { if (mw.druck && stand(mw) !== 'wartet') { mw.bild = mw.sticker = null; mw.weg = 1; await dbTu('readwrite', function (s) { return s.put(mw); }); } else await dbTu('readwrite', function (s) { return s.delete(a.id); }); } return { ok: 1 }; }
-  if (fn === 'meine') return { drucke: (await alle()).filter(function (f) { return f.geraet === GERAET && !f.test && f.druck; }).length, fotos: (await alle()).filter(function (f) { return f.geraet === GERAET && !f.test && !f.weg; }).map(function (f) { return { id: f.id, url: f.bild, stand: stand(f) }; }) };
+  if (fn === 'meine') return { drucke: (await alle()).filter(function (f) { return f.geraet === GERAET && !f.test && f.druck; }).reduce(function (n, f) { return n + (f.n || 1); }, 0), fotos: (await alle()).filter(function (f) { return f.geraet === GERAET && !f.test && !f.weg; }).map(function (f) { return { id: f.id, url: f.bild, stand: stand(f), sticker: !!f.sticker }; }) };
   if (fn === 'galerie') { if (!e.galerie) return { fotos: [] }; return { fotos: (await alle()).filter(function (f) { return !f.test && !f.weg; }).map(function (f) { return { id: f.id, url: f.bild }; }) }; }
   darf();
   if (fn === 'lesen') { var li = await alle(); return { rolle: rolle, event: rolle === 'admin' ? e : offen(), box: box, zahl: { fotos: li.filter(function (f) { return !f.test && !f.weg; }).length, drucke: li.filter(function (f) { return f.druck; }).length, wartet: li.filter(function (f) { return stand(f) === 'wartet'; }).length }, an: true }; }

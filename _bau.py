@@ -52,6 +52,7 @@ SEITEN = {
   'drinks-bar-3':        ('K', 'theke=Theke%203', 'Theke 3'),
   'photo-upload':        ('F', '', 'Out of Control – Share your photos'),
   'picture-gallery':     ('F', 'galerie=1', 'Out of Control – Gallery'),
+  'v':                   ('F', 'contest=1', 'Kabelsalat – Photo contest'),   # QR-Code „Vote for me“ auf Fotobox-Stickern: /v/?p=<Kennung>
   'photo-admin':         ('F', 'admin=1', 'Foto-Admin'),
 }
 # 20.11.2026 (Mike): Bildschirm bleibt an (kein Standby) bei Eingang, Theken und Nachfüller/Getränke-Admin.

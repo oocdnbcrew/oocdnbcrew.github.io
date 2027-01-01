@@ -1,6 +1,6 @@
 /* Sticker 10 x 15 cm bei 203 dpi = 800 x 1200 Punkte. Vorschau weich, Druck gerastert. */
 var ST = { B: 800, H: 1200, R: 16, FH: 936, FB: 768, FY: 968 };
-var LINKSEITE = 'https://oocdnbcrew.github.io/l/';
+var LINKSEITE = 'https://oocdnbcrew.github.io/l/', VOTESEITE = 'https://oocdnbcrew.github.io/v/?p=';
 var SCHRIFT = {
   elegant: { f: 'italic 700 %px Georgia,"Noto Serif","Times New Roman",serif', k: 1 },
   modern: { f: '800 %px "Segoe UI",Roboto,-apple-system,Helvetica,Arial,sans-serif', k: 1 },
@@ -25,11 +25,11 @@ function datAn(e) { return e.dat === undefined ? e.typ === 'ooc' : !!e.dat; }
 var LOGOS = { ks: 1, cb: 1, oa: 1, vn: 1, ril: 1 };
 /* Galerie-Hinweis ganz unten rechts, nur OoC-Events (Verleih: keine Werbung, private Fotos). Datum steht links daneben. */
 function direktAn(e) { return e.typ !== 'ooc' || e.direkt !== false; } /* false: Fotos warten erst auf Freigabe, also keinen Galerie-Hinweis drucken */
-function hinweisAn(e) { return e.typ === 'ooc' && direktAn(e); }
-function hinweisMalen(c, e) { var b = 768 - (datAn(e) ? 150 : 0), t = 'Want this pic in colour and best quality? ' + (e.qr !== false ? 'Scan the code for our photo gallery!' : 'Find it in our online photo gallery!'); c.fillStyle = '#000'; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; var f = '600 %px "Segoe UI",Roboto,-apple-system,Helvetica,Arial,sans-serif', g = 21; do { c.font = f.replace('%', g); g -= .5; } while (c.measureText(t).width > b && g > 14); c.fillText(t, ST.R + 766, ST.H - 13); }
+function hinweisAn(e) { return e.typ === 'ooc' && (direktAn(e) || !!e.vote); } /* e.vote: Foto macht beim Fotocontest mit */
+function hinweisMalen(c, e) { var b = 768 - (datAn(e) ? 150 : 0), t = e.vote ? 'VOTE FOR ME! Scan the code – photo contest' : 'Want this pic in colour and best quality? ' + (e.qr !== false ? 'Scan the code for our photo gallery!' : 'Find it in our online photo gallery!'); c.fillStyle = '#000'; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; var f = '600 %px "Segoe UI",Roboto,-apple-system,Helvetica,Arial,sans-serif', g = e.vote ? 29 : 21; if (e.vote) f = f.replace('600', '800'); do { c.font = f.replace('%', g); g -= .5; } while (c.measureText(t).width > b && g > 14); c.fillText(t, ST.R + 766, ST.H - 13); }
 async function fussMalen(e) {
   var k = leinwand(ST.B, ST.H - ST.FY), c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, k.width, k.height); c.fillStyle = '#000'; c.textBaseline = 'middle';
-  var qr = e.typ !== 'verleih' && e.qr !== false, br = qr ? 556 : 768, mitte = ST.R + br / 2, s = SCHRIFT[e.stil] || SCHRIFT.modern, z1 = (e.zeile1 || (e.typ === 'verleih' ? e.name : '') || '').trim(), z2 = (e.zeile2 || '').trim();
+  var qr = e.typ !== 'verleih' && (e.qr !== false || !!e.vote), br = qr ? 556 : 768, mitte = ST.R + br / 2, s = SCHRIFT[e.stil] || SCHRIFT.modern, z1 = (e.zeile1 || (e.typ === 'verleih' ? e.name : '') || '').trim(), z2 = (e.zeile2 || '').trim();
   c.textAlign = 'center';
   if (LOGOS[e.logo] || e.logo === 'ooc') {
     var l = schwarz(await bildLaden(e.logo + '.png'));
@@ -44,7 +44,7 @@ async function fussMalen(e) {
     if (z2) { passend(c, z2, s.gross ? SCHRIFT.modern.f : s.f, 40, br - 110); c.fillText(z2, mitte, 166); }
     if (e.symbol && e.symbol !== 'kein') { var w = z2 ? c.measureText(z2).width / 2 + 32 : 30; symbolMalen(c, e.symbol, mitte - w, 166, 30); symbolMalen(c, e.symbol, mitte + w, 166, 30); }
   }
-  if (qr) qrMalen(c, e.qrZiel || LINKSEITE, hinweisAn(e) ? 592 : 588, hinweisAn(e) ? 0 : 14, hinweisAn(e) ? 192 : 196, await bildLaden('ooc.png'));
+  if (qr) qrMalen(c, e.vote ? VOTESEITE + e.vote : e.qrZiel || LINKSEITE, hinweisAn(e) ? 592 : 588, hinweisAn(e) ? 0 : 14, hinweisAn(e) ? 192 : 196, await bildLaden('ooc.png'));
   var d = c.getImageData(0, 0, k.width, k.height), a = d.data; for (var i = 0; i < a.length; i += 4) { var v = (a[i] + a[i + 1] + a[i + 2]) / 3 < 140 ? 0 : 255; a[i] = a[i + 1] = a[i + 2] = v; } c.putImageData(d, 0, 0);
   return k.toDataURL('image/png');
 }
