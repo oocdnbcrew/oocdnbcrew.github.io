@@ -20,7 +20,7 @@ function h(tag, a) {
 }
 function knopf(text, f, art, ik) { var b = h('button.kn' + (art ? '.' + art : ''), { type: 'button', html: ik ? IK[ik] : null }, text); b.onclick = async function () { if (b.disabled) return; b.disabled = true; try { await f(b); } catch (e) { fehler(e); } b.disabled = false; }; return b; }
 function toast(s, f, ms) { document.querySelectorAll('.toast').forEach(function (x) { x.remove(); }); var d = h('div.toast' + (f ? '.f' : ''), { role: 'status' }, s); document.body.append(d); setTimeout(function () { d.remove(); }, ms || (f ? 5000 : 2200)); }
-var FEHLER = { netz: 'Keine Verbindung zur Fotobox. Versuch es noch mal.', bild: 'Dieses Bild lässt sich nicht öffnen. Nimm ein anderes.', limit: 'Deine Sticker sind aufgebraucht. In die Galerie kannst du weiter Fotos laden.', aus: 'Gerade wird nicht gedruckt. Dein Foto kommt in die Galerie.', speicher: 'Der Speicher ist voll. Lösche ein paar Fotos.', login: 'Bitte neu anmelden.', falsch: 'Das Passwort oder der Code stimmt nicht.', code: 'Dieser Link gilt nicht mehr. Frag bei Out of Control nach einem neuen.', fertig: '', bremse: 'Zu viele Versuche. Warte eine Minute.', voll: 'Zu viele Fotos auf einmal. Warte kurz.' };
+var FEHLER = { netz: 'Keine Verbindung zur Fotobox. Versuch es noch mal.', bild: 'Dieses Bild lässt sich nicht öffnen. Nimm ein anderes.', limit: 'Deine Sticker sind aufgebraucht. In die Galerie kannst du weiter Fotos laden.', aus: 'Gerade wird nicht gedruckt. Dein Foto kommt in die Galerie.', speicher: 'Der Speicher ist voll. Lösche ein paar Fotos.', login: 'Bitte neu anmelden.', falsch: 'Das Passwort oder der Code stimmt nicht.', code: 'Dieser Link gilt nicht mehr. Frag bei Out of Control nach einem neuen.', fertig: '', bremse: 'Zu viele Versuche. Warte eine Minute.', voll: 'Zu viele Fotos auf einmal. Warte kurz.', wlanpw: 'Das WLAN-Passwort hat 8 bis 63 Zeichen, ohne Umlaute.', wlanzu: 'Der WLAN-Stick fehlt oder ist gerade beschäftigt. Versuch es gleich noch mal.' };
 function fehler(e) { if (!FEHLER[e.message]) console.error(e); toast(t(FEHLER[e.message] || FEHLER.netz), true); if (e.message === 'login') { merk.setz('token', null); los(); } }
 function look(l) { document.documentElement.dataset.look = l || 'ooc'; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--hg').trim(); }
 function warte(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -170,16 +170,54 @@ function schildMitte(e) { return e.sMitte || (e.typ === 'ooc' ? 'ooc' : e.symbol
 async function mitteBild(art) { if (art === 'ooc') return bildLaden('ooc.png'); if (art === 'kein') return null; var k = leinwand(400, 400); var c = k.getContext('2d'); symbolMalen(c, art, 200, art === 'herz' ? 212 : 200, 270); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#fff'; c.fillRect(0, 0, 400, 400); return k; }
 /* Schild auf OoC-Events immer Englisch, bei Vermietung in der Sprache des Mieters */
 function tS(e, s) { return e.typ === 'ooc' && T[s] ? T[s][0] : t(s); }
+var EINCODE = false; /* Schild am Box-Admin: true = ein Code uebers Internet, false = WLAN der Box + Fotoseite */
 async function schildMalen(e) {
-  var l = await mitteBild(schildMitte(e)), wl = D.box && D.box.wlan, code = function (x) { var k = leinwand(1000, 1000), c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 1000, 1000); qrMalen(c, x, 40, 40, 920, l); return k; }, esc = function (x) { return x.replace(/([\\;,:"])/g, '\\$1'); };
-  var codes = (wl ? [['1. ' + tS(e, 'WLAN der Box'), 'WIFI:T:WPA;S:' + esc(wl.name) + ';P:' + esc(wl.pw) + ';;'], ['2. ' + tS(e, 'Fotoseite'), GAST_ADRESSE]] : [['', GAST_ADRESSE]]).map(function (x) { return h('figure', {}, code(x[1]), x[0] && h('figcaption', {}, x[0])); });
+  var l = await mitteBild(schildMitte(e)), wl = !EINCODE && D.box && D.box.wlan, code = function (x) { var k = leinwand(1000, 1000), c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 1000, 1000); qrMalen(c, x, 40, 40, 920, l); return k; }, esc = function (x) { return x.replace(/([\\;,:"])/g, '\\$1'); };
+  var codes = (wl ? [['1. ' + tS(e, 'WLAN der Box'), 'WIFI:T:WPA;S:' + esc(wl.name) + ';P:' + esc(wl.pw) + ';;'], ['2. ' + tS(e, 'Fotoseite'), GAST_ADRESSE]] : [['', EINCODE ? ONLINE_ADRESSE : GAST_ADRESSE]]).map(function (x) { return h('figure', {}, code(x[1]), x[0] && h('figcaption', {}, x[0])); });
   return h('div.schild', { 'data-look': e.sLook || e.look }, h('h1', {}, e.sTitel || schildTitel(e)), h('div.z' + (wl ? '.zw' : ''), {}, codes, h('ol', {}, [tS(e, 'Scannen'), tS(e, 'Foto aussuchen'), tS(e, 'Drucken')].map(function (x, i) { return h('li', {}, h('i', {}, i + 1), x); }))), h('div', { style: 'text-align:center;font-weight:800;font-size:30px;overflow-wrap:anywhere' }, e.sName || e.name));
 }
 function schildTitel(e) { return (e.sLook || e.look) === 'ooc' ? 'Print your pic' : tS(e, 'Macht ein Foto!'); }
 async function schild() {
+  EINCODE = !!(D.box && D.box.inet && D.box.inet.online);
   var e = D.event, rah = h('div.schrah'), nr = 0, male = async function () { var n = ++nr, s = await schildMalen(e); if (n !== nr) return; s.style.zoom = Math.min(1, (rah.clientWidth || 794) / 794); rah.replaceChildren(s); }, neu = function (x) { setz(x); male().catch(fehler); };
-  var d = fenster(t('Schild für die Box'), [rah, h('div.nd', {}, feld(t('Überschrift'), e.sTitel, function (v) { neu({ sTitel: v }); }, { placeholder: schildTitel(e), maxlength: 40 }), feld(t('Name unten'), e.sName, function (v) { neu({ sName: v }); }, { placeholder: e.name, maxlength: 60 }),
+  var d = fenster(t('Schild für die Box'), [rah, h('div.nd', {}, D.box && D.box.wlan && D.box.inet ? [lab('Welches Schild?'), seg([[true, 'Mit Internet: 1 Code'], [false, 'Ohne Internet: 2 Codes']], EINCODE, function (v) { EINCODE = v; male().catch(fehler); })] : null, feld(t('Überschrift'), e.sTitel, function (v) { neu({ sTitel: v }); }, { placeholder: schildTitel(e), maxlength: 40 }), feld(t('Name unten'), e.sName, function (v) { neu({ sName: v }); }, { placeholder: e.name, maxlength: 60 }),
     lab(t('Aussehen')), seg(LOOKS, e.sLook || e.look, function (v) { neu({ sLook: v }); }), lab(t('In der Mitte vom QR-Code')), seg((e.typ === 'ooc' ? [['ooc', 'Out-of-Control-Logo']] : []).concat(MITTE), schildMitte(e), function (v) { neu({ sMitte: v }); }), knopf(t('Schild drucken'), async function () { await sichern(); await male(); d.classList.add('druckt'); window.print(); }, 'gr', 'drucker'), h('p.hin', {}, 'A5'))], { breit: true }); await male();
+}
+
+/* ---------- WLAN vor Ort (nur im Admin auf der Box) ---------- */
+var ONLINE_ADRESSE = 'https://oocdnbcrew.github.io/photobox/';
+function inetText(i) {
+  if (!i.stick) return [0, 'Der WLAN-Stick steckt nicht. Schild mit 2 Codes benutzen.'];
+  if (i.da === 'anmeldung') return [0, '„' + i.netz + '“ verlangt eine Anmeldung im Browser, das kann die Box nicht. Nimm einen Handy-Hotspot oder das Schild mit 2 Codes.'];
+  if (i.da !== 'ja') return [0, 'Kein Internet. Schild mit 2 Codes benutzen.'];
+  var w = i.netz ? 'Internet: verbunden mit „' + i.netz + '“. ' : 'Internet: verbunden. ';
+  if (!i.schluessel) return [0, w + 'Die Online-Fotobox fehlt noch (Schlüssel). Schild mit 2 Codes benutzen.'];
+  return i.online ? [1, w + 'Schild mit 1 Code benutzen.'] : [0, w + 'Die Online-Fotobox antwortet gerade nicht. Schild mit 2 Codes benutzen.'];
+}
+function inetZeile(i) {
+  var z = h('div', { role: 'status', style: 'margin-top:10px' }), male = function (x) { var r = inetText(x); D.box.inet = x; z.replaceChildren(h('span.punkt' + (r[0] ? '.an' : '')), r[1]); }; male(i); z.male = male;
+  (async function () { await warte(10000); while (z.isConnected) { try { male((await api('inet')).inet); } catch (e) { } await warte(10000); } })();
+  return z;
+}
+function wlanTeil(zeile) {
+  var liste = h('div'), suchen = knopf('WLANs suchen', function () { return laden(); }), laden = async function () {
+    liste.replaceChildren(h('p.hin', {}, 'Suche läuft …')); var r; try { r = await api('wlan'); } catch (e) { liste.replaceChildren(); throw e; } zeile.male(r.inet);
+    var zeigen = function (n) { var an = n.name === r.inet.netz; return h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('span', { style: 'flex:1 1 150px;overflow-wrap:anywhere;font-weight:700' }, n.name, h('small', { style: 'display:block;font-weight:400;opacity:.75' }, an ? 'verbunden' : [n.stark === undefined ? 'gerade nicht in Reichweite' : n.stark > 65 ? 'starker Empfang' : n.stark > 40 ? 'mittlerer Empfang' : 'schwacher Empfang', n.kennt ? 'gemerkt' : n.offen ? 'ohne Passwort' : ''].filter(Boolean).join(' · '))),
+      n.kennt && !an ? knopf('Vergessen', async function () { await api('wlanweg', { name: n.name }); await laden(); }, 'kl') : null, an || n.stark === undefined ? null : knopf('Verbinden', function () { return n.kennt || n.offen ? los2(n.name, '') : wlanFenster(n.name, los2); }, 'kl')); };
+    liste.replaceChildren.apply(liste, r.netze.length || (r.gemerkt || []).length ? r.netze.concat((r.gemerkt || []).map(function (x) { return { name: x, kennt: true }; })).map(zeigen) : [h('p.hin', {}, r.inet.stick ? 'Kein WLAN gefunden. Ist der Hotspot an?' : 'Der WLAN-Stick steckt nicht.')]);
+  }, los2 = async function (name, pw) {
+    await api('wlanan', { name: name, pw: pw }); toast('Verbinde mit „' + name + '“ …', false, 60000); var s = { stand: 'laeuft' }, ende = Date.now() + 120000;
+    while (s.stand === 'laeuft' && Date.now() < ende) { await warte(2000); try { s = await api('inet'); } catch (e) { } }
+    if (s.stand === 'ok') { zeile.male(s.inet); toast('✓ Verbunden mit „' + name + '“'); await laden(); }
+    else if (s.stand === 'passwort') { toast('Das WLAN-Passwort stimmt nicht.', true); wlanFenster(name, los2); }
+    else toast(s.stand === 'firma' ? 'Dieses WLAN braucht eine besondere Anmeldung. Nimm einen Handy-Hotspot.' : s.stand === 'laeuft' ? 'Keine Antwort. Ist dein Handy im WLAN der Box?' : 'Verbinden hat nicht geklappt. Das vorherige WLAN bleibt.', true);
+  };
+  return [h('p.hin', {}, 'Hier holt sich die Box ihr Internet: WLAN am Veranstaltungsort oder Hotspot vom Handy. Sie merkt sich jedes WLAN. Geh dafür mit dem Handy ins WLAN „' + ((D.box.wlan || {}).name || 'Fotobox') + '“, dann bleibst du beim Umstellen verbunden.'), suchen, liste, knopf('Anderer Name (verstecktes WLAN)', function () { return wlanFenster('', los2); }, 'kl')];
+}
+function wlanFenster(name, los2) {
+  var n = name, pw = '', f = feld('WLAN-Passwort', '', function (v) { pw = v; }, { type: 'password', maxlength: 63, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }), ein = f.querySelector('input');
+  fenster(name || 'Verstecktes WLAN', [name ? null : feld('Name vom WLAN', '', function (v) { n = v; }, { maxlength: 32, autocapitalize: 'off' }), f, h('label', { style: 'display:flex;gap:8px;align-items:center;margin:10px 0' }, h('input', { type: 'checkbox', onchange: function () { ein.type = this.checked ? 'text' : 'password'; } }), 'Passwort anzeigen'),
+    knopf('Verbinden', async function () { if (!n.trim()) return toast('Der Name fehlt.', true); if (name && pw.length < 8) return toast(FEHLER.wlanpw, true); await fensterZu(); await los2(n, pw); }, 'gr')].filter(Boolean));
 }
 
 /* ---------- Admin ---------- */
@@ -190,12 +228,13 @@ function mietLink() { return GAST_ADRESSE + (/[?&]probe=1/.test(location.search)
 function albumVorschlag(n) { if (n === 'Kabelsalat') return n; var j = String(new Date().getFullYear()), k = function (x) { return x.toLowerCase().replace(/[^a-z0-9]+/g, ''); }, d = (D.alben || []).find(function (x) { return x.indexOf(j) >= 0 && k(x).indexOf(k(n)) >= 0; }); return d || n + ' ' + j; }
 function admin() {
   var e = D.event, b = D.box, miet = e.typ === 'verleih'; sprachModus('admin'); look('ooc'); document.title = 'Fotobox · Admin';
-  var logos = [['ks', 'Kabelsalat'], ['oa', 'Open Air'], ['cb', 'Corso & Bass'], ['vn', 'Vinyl Night'], ['ril', 'Ruhr in Love'], ['ooc', 'Out of Control'], ['kein', 'Nur Schrift']], neu = function () { admin(); };
+  var logos = [['ks', 'Kabelsalat'], ['oa', 'Open Air'], ['cb', 'Corso & Bass'], ['vn', 'Vinyl Night'], ['ril', 'Ruhr in Love'], ['ooc', 'Out of Control'], ['kein', 'Nur Schrift']], neu = function () { admin(); }, inetZ = b.inet ? inetZeile(b.inet) : null;
   var eventTeil = miet ? [h('p.hin', {}, 'Gerade verliehen. Name, Look und Sticker stellt der Mieter ein. Du kannst hier trotzdem alles ändern.'), feld('Name', e.name, function (v) { setz(e.zeile1 === e.name || !e.zeile1 ? { name: v, zeile1: v } : { name: v }, 1); }), lab('Look der Seite'), seg(LOOKS, e.look, function (v) { setz({ look: v }); })]
     : [lab('Welches Event?'), seg(OOC_EVENTS.map(function (x) { return [x[0], x[0]]; }), e.name, function (v) { var x = OOC_EVENTS.find(function (y) { return y[0] === v; }); setz({ name: x[0], album: albumVorschlag(x[0]), logo: x[1], zeile1: x[2], zeile2: x[3], stil: 'fett' }); admin(); }, 'wahl'), feld('Name auf der Seite', e.name, function (v) { setz({ name: v }); }), feld('Album in der Bildergalerie', e.album || e.name, function (v) { setz({ album: v }); }, { list: 'alben' }), h('datalist', { id: 'alben' }, (D.alben || []).map(function (x) { return h('option', { value: x }); })), h('p.hin', {}, 'Jedes Foto wird erst von der KI geprüft. Alles in Ordnung: Es kommt in dieses Album und wird gedruckt. Sonst: kein Druck, es wartet in deiner Freigabe-Liste im Foto-Admin.'), feld('Begrüßung', e.gruss, function (v) { setz({ gruss: v }); }, { zeilen: 1, maxlength: 120, placeholder: 'Mach ein Foto und druck es als Sticker.' })];
   APP.replaceChildren(h('div.w.breit', {}, h('div.kopf', {}, h('img.lo', { src: 'ooc.png', alt: 'Out of Control' }), h('b', {}, 'Fotobox Admin'), h('span.luft'), ONLINE || PROBE ? h('a.ik', { href: 'https://oocdnbcrew.github.io/hub', target: '_top', title: 'Zur OoC Zentrale', 'aria-label': 'Zur OoC Zentrale' }, '⌂') : null, h('button.ik', { type: 'button', 'aria-label': 'Gäste-Ansicht', title: 'Gäste-Ansicht', onclick: async function () { try { await sichern(); INFO = await api('info'); gast(); } catch (x) { fehler(x); } } }, '👁'), h('button.ik', { type: 'button', onclick: function () { sichern().catch(fehler); abmelden(); } }, 'Abmelden')), probeHinweis(),
     zahlen(D.zahl, h('div', {}, h('b', {}, b.papier), 'Etiketten')),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, h('span', { style: 'flex:1 1 140px' }, h('span.punkt' + (D.an ? '.an' : '')), PROBE ? 'Drucker: Probe' : D.an ? 'Drucker bereit' : ONLINE && (!D.gesehen || Date.now() - D.gesehen > 90000) ? 'Box nicht verbunden' : 'Drucker nicht gefunden'), knopf(b.pause ? '▶ Weiter drucken' : '⏸ Drucker anhalten', async function () { await boxSetz({ pause: !b.pause }); neu(); }, 'kl'), knopf('Teststicker', testdruck, 'kl', 'drucker'), knopf('Fotos', fotoListe, 'kl', 'bild')),
+    inetZ,
     D.guthabenLeer && h('p.probe', {}, 'Das Claude-Guthaben ist leer: Die KI-Kontrolle läuft nicht, darum wird gerade nichts gedruckt. Bitte aufladen.'),
     D.zahl.pruefung ? h('p.probe', {}, D.zahl.pruefung + (D.zahl.pruefung === 1 ? ' Foto wartet' : ' Fotos warten') + ' auf deine Freigabe. ', h('a', { href: 'https://oocdnbcrew.github.io/photo-admin/', style: 'color:var(--akz)' }, 'Foto-Admin öffnen')) : null,
     h('div.spalten', {}, h('div.links', {}, vorschauFeld(), h('p.hin.mitte', {}, 'So kommt der Sticker heraus')), h('div', {},
@@ -204,6 +243,7 @@ function admin() {
       klapp('regeln', 'Regeln für Gäste', (e.proGast || 'ohne Limit') + (e.proGast ? ' pro Gast' : ''), regelFelder(e)),
       klapp('links', 'QR-Codes und Schild', '', [linkTeil('Für die Gäste', GAST_ADRESSE, schildMitte(e)), knopf('Schild für die Box ansehen und anpassen', schild), miet ? linkTeil('Nur für den Mieter: Fotobox einrichten', mietLink()) : null].flat()),
       klapp('verleih', 'Verleih', miet ? (e.mieter || 'läuft') + (e.fertig ? ' · eingerichtet' : ' · noch nicht eingerichtet') : 'nicht verliehen', miet ? [h('p.hin', {}, 'Miet-Code: ', h('b', { style: 'color:var(--txt);font-size:20px;letter-spacing:.08em' }, e.code)), e.bis && h('p.hin', {}, 'Rückgabe: ' + datumText(e.bis)), PROBE && h('p.probe', {}, 'Probe: Der Mieter-Link geht vorerst nur auf diesem Gerät.'), knopf('Link an den Mieter kopieren', function () { return kopieren(mietLink()); }, 'gr'), knopf('Verleih beenden und zurücksetzen', wechseln, 'rot')] : [h('p.hin', {}, 'Der Mieter bekommt einen eigenen Link. Dort stellt er Anlass, Namen, Look und Sticker selbst ein.'), knopf('Neuer Verleih', wechseln, 'gr')]),
+      inetZ ? klapp('wlan', 'WLAN vor Ort', b.inet.netz || 'nicht verbunden', wlanTeil(inetZ)) : null,
       klapp('box', 'Box und Papier', PROBE ? 'Probe' : D.an ? 'verbunden' : 'nicht verbunden', [h('p.hin', {}, 'Die Box nimmt beides gleichzeitig an: Fotos über das Internet und über ihr eigenes WLAN. Umschalten ist nicht nötig. Fotos aus dem eigenen WLAN kommen nach, sobald die Box Internet hat.'), ONLINE && knopf('Schlüssel für die Box anzeigen', async function () { var k = (await api('boxkey')).key; frage('Schlüssel für die Box', k, 'Kopieren', function () { return kopieren(k); }); }), knopf('Neuer Stapel eingelegt (500)', async function () { await boxSetz({ papier: 500 }); neu(); })]),
       klapp('neu', 'Zurücksetzen', '', [h('p.hin', {}, miet ? 'Nach der Feier: löscht alle Fotos und Einstellungen und macht die Box frei.' : 'Nach dem Event: macht die Box frei für das nächste Event oder einen Verleih. Die Fotos bleiben in eurer Bildergalerie.'), miet || !ONLINE ? knopf('Alle Fotos herunterladen', allesLaden) : null, knopf('Jetzt zurücksetzen', wechseln, 'rot')])))));
 }
