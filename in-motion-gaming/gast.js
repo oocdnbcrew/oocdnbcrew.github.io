@@ -134,7 +134,7 @@ async function schildMalen(s) {
   const c = leinwand(1800, 1200), x = c.getContext('2d'), T = (t, X, Y, g, f = 800) => { let h = g; do x.font = `${f} ${h}px system-ui,"Segoe UI",Roboto,sans-serif`; while (x.measureText(t).width > (X === 900 ? 1680 : 780) && --h > 20); x.fillText(t, X, Y); };
   x.fillStyle = '#fff'; x.fillRect(0, 0, 1800, 1200); x.fillStyle = '#000'; x.textAlign = 'center';
   T('GET IN THE GAME!', 900, 150, 132, 900); T('Scan, take a selfie, play as yourself.', 900, 222, 52, 600);
-  const teile = s.wlan ? [['1. Join the Wi-Fi', wifi(s.wlan), 'Wi-Fi: ' + s.wlan.name, 470], ['2. Make your character', s.seite, s.seite.replace(/^http:\/\/|\/$/g, ''), 1330]] : [['Make your character', s.seite, s.seite.replace(/^http:\/\/|\/$/g, ''), 900]];
+  const teile = s.wlan ? [['1. Join the Wi-Fi', wifi(s.wlan), 'Wi-Fi: ' + s.wlan.name, 470], ['2. Nothing opens? Scan this', s.seite, s.seite.replace(/^http:\/\/|\/$/g, ''), 1330]] : [['Make your character', s.seite, s.seite.replace(/^http:\/\/|\/$/g, ''), 900]];
   for (const [t, q, u, X] of teile) { qrMalen(x, q, X - 340, 340, 680, ooc); x.fillStyle = '#000'; T(t, X, 315, 64); T(u, X, 1085, 44, 600); }
   T('OUT OF CONTROL · IN-MOTION GAMING', 900, 1165, 40, 800); return c;
 }

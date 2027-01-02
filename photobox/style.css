@@ -95,7 +95,7 @@ details.kl .ein,details.kl .seg button:not([aria-pressed=true]),details.kl .wahl
 .schild h1{font:var(--titel);font-size:44px;margin:0 0 6mm;text-align:center;overflow-wrap:anywhere}.schild[data-look=ooc] h1{text-transform:uppercase;color:var(--akz)}
 .schild .z{flex:1;display:flex;gap:11mm;align-items:center;min-height:0}.schild canvas{width:88mm;height:88mm;border-radius:4mm}
 .schild ol{list-style:none;margin:0;padding:0;font-size:27px;font-weight:800}.schild li{display:flex;gap:5mm;align-items:center;margin:0 0 8mm}.schild li i{font-style:normal;width:14mm;height:14mm;border-radius:50%;background:var(--akz);color:var(--aktx);display:grid;place-items:center;flex:none}
-.schild figure{margin:0;text-align:center;font-weight:800;font-size:19px}.schild .zw{gap:7mm}.schild .zw canvas{width:58mm;height:58mm}.schild .zw ol{font-size:20px}.schild .zw li i{width:10mm;height:10mm}
+.schild figure{margin:0;text-align:center;font-weight:800;font-size:19px}.schild .zw{gap:7mm}.schild .zw figure{width:58mm}.schild .zw figcaption{min-height:2.5em;line-height:1.25}.schild .zw canvas{width:58mm;height:58mm}.schild .zw ol{font-size:20px}.schild .zw li i{width:10mm;height:10mm}
 .schrah{overflow:auto;border:1px solid var(--rand);border-radius:8px}
 @media print{@page{size:A5 landscape;margin:0}body{background:none}body>*:not(.druckt){display:none!important}.druckt{position:static;overflow:visible;background:none}.druckt .kopf,.druckt .nd{display:none!important}.druckt .w{padding:0;max-width:none}.schrah{border:0;overflow:visible}.schild{zoom:1!important}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}.dreh{animation-duration:2s}}

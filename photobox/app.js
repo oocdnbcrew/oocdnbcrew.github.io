@@ -217,7 +217,7 @@ function tS(e, s) { return e.typ === 'ooc' && T[s] ? T[s][0] : t(s); }
 var EINCODE = false; /* Schild am Box-Admin: true = ein Code uebers Internet, false = WLAN der Box + Fotoseite */
 async function schildMalen(e) {
   var l = await mitteBild(schildMitte(e)), wl = !EINCODE && D.box && D.box.wlan, code = function (x) { var k = leinwand(1000, 1000), c = k.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 1000, 1000); qrMalen(c, x, 40, 40, 920, l); return k; }, esc = function (x) { return x.replace(/([\\;,:"])/g, '\\$1'); };
-  var codes = (wl ? [['1. ' + tS(e, 'WLAN der Box'), 'WIFI:T:WPA;S:' + esc(wl.name) + ';P:' + esc(wl.pw) + ';;'], ['2. ' + tS(e, 'Fotoseite'), GAST_ADRESSE]] : [['', EINCODE ? ONLINE_ADRESSE : GAST_ADRESSE]]).map(function (x) { return h('figure', {}, code(x[1]), x[0] && h('figcaption', {}, x[0])); });
+  var codes = (wl ? [['1. ' + tS(e, 'WLAN der Box'), 'WIFI:T:WPA;S:' + esc(wl.name) + ';P:' + esc(wl.pw) + ';;'], ['2. ' + tS(e, 'Nichts passiert? Hier scannen'), GAST_ADRESSE]] : [['', EINCODE ? ONLINE_ADRESSE : GAST_ADRESSE]]).map(function (x) { return h('figure', {}, code(x[1]), x[0] && h('figcaption', {}, x[0])); });
   return h('div.schild', { 'data-look': e.sLook || e.look }, h('h1', {}, e.sTitel || schildTitel(e)), h('div.z' + (wl ? '.zw' : ''), {}, codes, h('ol', {}, [tS(e, 'Scannen'), tS(e, 'Foto aussuchen'), tS(e, 'Drucken')].map(function (x, i) { return h('li', {}, h('i', {}, i + 1), x); }))), h('div', { style: 'text-align:center;font-weight:800;font-size:30px;overflow-wrap:anywhere' }, e.sName || e.name));
 }
 function schildTitel(e) { return (e.sLook || e.look) === 'ooc' ? 'Print your pic' : tS(e, 'Macht ein Foto!'); }
