@@ -12,6 +12,7 @@ var st = function (w, c) { return 'stroke="' + (c || DK) + '" stroke-width="' + 
 var pf = function (d, fill, w, c) { return '<path d="' + d + '" fill="' + (fill || 'none') + '" ' + (w === 0 ? '' : st(w, c)) + '/>'; };
 
 var TEILE = {
+  foto: [['ja', 'Echtes Gesicht'], ['nein', 'Gezeichnet']],
   haut: ['#f3cdb2', '#e6b496', '#cf9a7c', '#b47a55', '#8a5638', '#5d3926'],
   haar: ['#17110f', '#3b2a20', '#5f432f', '#94703f', '#d6b063', '#b5532a', '#9a9aa2', '#e8e4dc', '#e0607e', '#4d9be0', '#58b45a', '#8f5bd6'],
   stoff: ['#1c1a21', '#f0ece2', '#8a8f99', '#c33b3b', '#e2832f', '#e8c02f', '#4f9a4a', '#2f7f8f', '#3560b0', '#6a3fa0', '#d1608f', '#6a4a30'],
@@ -68,10 +69,13 @@ function kopfSvg(g, f) {
   if (B === 'stoppel') o += '<path d="M' + (L + 4) + ' 244Q' + (L + 6) + ' 300 158 326Q184 364 225 366Q266 364 292 326Q' + (R - 6) + ' 300 ' + (R - 4) + ' 244Q' + (R - 18) + ' 272 288 268Q225 258 162 268Q' + (L + 18) + ' 272 ' + (L + 4) + ' 244Z" fill="' + b + '" opacity=".38"/>';
   if (B === 'voll' || B === 'lang') o += pf('M' + (L + 2) + ' 226L' + (L + 6) + ' 296Q' + (L + 18) + ' 356 ' + (B === 'lang' ? '176 410Q225 452 274 410' : '184 386Q225 404 266 386') + 'Q' + (R - 18) + ' 356 ' + (R - 6) + ' 296L' + (R - 2) + ' 226Q' + (R - 12) + ' 264 300 272Q270 262 225 264Q180 262 150 272Q' + (L + 12) + ' 264 ' + (L + 2) + ' 226Z', b, 5) + [[166, 318, 8], [194, 348, 4], [225, 354, 0], [256, 348, -4], [284, 318, -8]].map(function (p) { return pf('M' + p[0] + ' ' + p[1] + 'l' + p[2] + ' 24', '', 4, mix(b, '#ffffff', .2)); }).join('');
   if (B === 'kinn') o += pf('M186 332Q225 318 264 332Q266 386 225 398Q184 386 186 332Z', b, 5);
-  o += augeB(178, 212, g.auge, f, s) + augeB(272, 212, g.auge, f, s);
-  var bw = { fein: 6, normal: 9, dick: 14 }[g.brauen] || 9; o += pf('M146 ' + (188 + up) + 'Q176 ' + (170 + up) + ' 208 ' + (184 + up) + 'M242 ' + (184 + up) + 'Q274 ' + (170 + up) + ' 304 ' + (188 + up), '', bw, hell(h) > 190 ? dk(h, .8) : mix(h, '#0d0a14', .2));
-  o += pf('M212 200Q216 228 202 250Q196 268 212 268Q225 276 238 268Q254 268 248 250', '', 5, dk(s, .55)) + mundB(f, s);
+  var echt = g.foto === 'ja' && GESICHT;
+  if (echt) o += '<clipPath id="gf"><path d="' + F[2] + '"/></clipPath><image href="' + GESICHT + '" x="100" y="70" width="250" height="316.7" preserveAspectRatio="none" clip-path="url(#gf)"/>' + pf(F[2], '', 8);
+  else o += augeB(178, 212, g.auge, f, s) + augeB(272, 212, g.auge, f, s);
+  var bw = { fein: 6, normal: 9, dick: 14 }[g.brauen] || 9; if (!echt) o += pf('M146 ' + (188 + up) + 'Q176 ' + (170 + up) + ' 208 ' + (184 + up) + 'M242 ' + (184 + up) + 'Q274 ' + (170 + up) + ' 304 ' + (188 + up), '', bw, hell(h) > 190 ? dk(h, .8) : mix(h, '#0d0a14', .2));
+  if (!echt) o += pf('M212 200Q216 228 202 250Q196 268 212 268Q225 276 238 268Q254 268 248 250', '', 5, dk(s, .55)) + mundB(f, s);
   if (B === 'schnurr' || B === 'kinn' || B === 'voll' || B === 'lang') o += pf('M158 290Q188 262 225 274Q262 262 292 290Q262 284 225 286Q188 284 158 290Z', b, 5);
+  var vorher = o; o = '';
   /* Haare vorne. Unter einem Hut bleibt nur, was an den Seiten herausschaut */
   if (hut) { if (fr !== 'glatze') o += pf('M' + (L - 4) + ' 176Q' + (L - 2) + ' 214 ' + (L + 8) + ' 240L' + (L + 14) + ' 180ZM' + (R + 4) + ' 176Q' + (R + 2) + ' 214 ' + (R - 8) + ' 240L' + (R - 14) + ' 180Z', h, 5); }
   else if (fr === 'stoppel') o += pf('M' + (L - 4) + ' 200Q' + (L - 14) + ' 62 225 60Q' + (R + 14) + ' 62 ' + (R + 4) + ' 200L' + (R - 6) + ' 170Q' + (R - 14) + ' 116 225 112Q' + (L + 14) + ' 116 ' + (L + 6) + ' 170Z', mix(h, s, .22), 7);
@@ -83,6 +87,8 @@ function kopfSvg(g, f) {
   else if (fr === 'locken') [[L + 6, 150], [164, 112], [206, 94], [248, 94], [288, 112], [R - 6, 150]].forEach(function (p) { o += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="30" fill="' + h + '" ' + st(6) + '/>' + pf('M' + (p[0] - 12) + ' ' + (p[1] + 2) + 'q12 -18 24 0', '', 5, hl); });
   else if (fr === 'dutt' || fr === 'zopf') o += pf('M' + (L - 6) + ' 212Q' + (L - 14) + ' 62 225 58Q' + (R + 14) + ' 62 ' + (R + 6) + ' 212Q' + (R - 4) + ' 128 225 104Q' + (L + 4) + ' 128 ' + (L - 6) + ' 212Z', h, 7) + str(['M152 128Q184 80 224 68', 'M298 128Q266 80 226 68', 'M190 108Q212 84 225 74']);
   else if (fr !== 'glatze') o += pf('M225 40Q' + (L - 34) + ' 56 ' + (L - 24) + ' 236Q' + (L - 18) + ' 268 ' + (L + 4) + ' 280Q' + (L + 2) + ' 186 172 138Q206 112 232 92Q286 120 ' + (R - 6) + ' 200Q' + (R + 2) + ' 250 ' + (R + 8) + ' 284Q' + (R + 30) + ' 240 ' + (R + 24) + ' 170Q' + (R + 4) + ' 46 225 40Z', h, 7) + str(['M222 62Q146 92 122 210', 'M234 64Q310 96 332 220', 'M236 82Q286 112 310 180']);
+  /* am echten Gesicht kein harter schwarzer Haaransatz, sonst sieht es nach Helm aus */
+  o = vorher + (echt ? o.split('stroke="' + DK + '"').join('stroke="' + dk(h, .62) + '"') : o);
   /* Brille */
   if (g.brille === 'rund') o += '<circle cx="178" cy="214" r="41" fill="#fff" fill-opacity=".12" ' + st(9, '#2a2230') + '/><circle cx="272" cy="214" r="41" fill="#fff" fill-opacity=".12" ' + st(9, '#2a2230') + '/>' + pf('M219 208Q225 200 231 208M137 206L' + (L - 2) + ' 200M313 206L' + (R + 2) + ' 200', '', 8, '#2a2230');
   if (g.brille === 'eckig' || g.brille === 'sonne') o += '<path d="M132 190Q176 182 214 192Q218 236 196 242Q158 248 144 234Q134 216 132 190ZM236 192Q274 182 318 190Q316 216 306 234Q292 248 254 242Q232 236 236 192Z" fill="' + (g.brille === 'sonne' ? '#15121c' : '#ffffff') + '" fill-opacity="' + (g.brille === 'sonne' ? '1' : '.12') + '" ' + st(11, '#14100f') + '/>' + pf('M214 200Q225 192 236 200M132 194L' + (L - 2) + ' 198M318 194L' + (R + 2) + ' 198', '', 9, '#14100f') + pf('M150 212l16 -14M256 212l16 -14', '', 5, g.brille === 'sonne' ? '#8f86b0' : '#ffffff');
@@ -115,7 +121,8 @@ function figurSvg(g, p, links) {
   k += '<path d="M' + -w + ' 128Q' + (-w + 6) + ' 119 -15 116Q0 124 15 116Q' + (w - 6) + ' 119 ' + w + ' 128L' + (w - 7) + ' 210Q0 217 ' + (-w + 7) + ' 210Z" fill="' + t + '" ' + KS + '/><path d="M' + (-w + 7) + ' 196Q0 205 ' + (w - 7) + ' 196V210Q0 217 ' + (-w + 7) + ' 210Z" fill="' + c + '" ' + KS + '/>';
   if (g.logo && LOGO) { var q = (hell(t) > 140 ? '<circle cx="6" cy="157" r="22" fill="#1c1a21"/>' : '') + '<image href="' + LOGO + '" x="-15" y="136" width="42" height="42"/>'; k += links ? '<g transform="translate(12 0) scale(-1 1)">' + q + '</g>' : q; }
   if (p === 11) k += arm(w - 9, oa);
-  var kopf = '<g transform="translate(' + (-225 * .43 + neig * .9) + ' ' + (158 - 368 * .43 + tief) + ') rotate(' + -neig * .35 + ' 225 368)"><g transform="scale(.43)">' + kopfSvg(g, kf) + '</g></g>', dreh = function (i) { return '<g transform="translate(0 ' + tief + ') rotate(' + neig + ' 0 208)">' + i + '</g>'; };
+  var gr = g.foto === 'ja' && GESICHT ? .52 : .43;      /* mit echtem Gesicht etwas groesser, damit man die Person erkennt */
+  var kopf = '<g transform="translate(' + (-225 * gr + neig * .9) + ' ' + (158 - 368 * gr + tief) + ') rotate(' + -neig * .35 + ' 225 368)"><g transform="scale(' + gr + ')">' + kopfSvg(g, kf) + '</g></g>', dreh = function (i) { return '<g transform="translate(0 ' + tief + ') rotate(' + neig + ' 0 208)">' + i + '</g>'; };
   var vorn = dreh(arm(w - 7, sa, 1)), hinten = p === 4 || p === 10 || p === 11, fig = o + (hinten ? vorn + dreh(k) : dreh(k)) + kopf + (hinten ? '' : vorn), bo = p === 5 ? 'M118 40Q214 70 212 146Q196 96 118 68Z' : p === 6 ? 'M40 -30Q200 0 178 196Q160 60 40 4Z' : '';
   if (bo) fig += '<path d="' + bo + '" fill="' + c + '" opacity=".85"/><path d="' + bo + '" fill="#fff" opacity=".55" transform="translate(4 6) scale(.95)"/>';
   var r = '<g fill="none" transform="translate(150 58) scale(.84)">' + fig + '</g>';
@@ -124,7 +131,7 @@ function figurSvg(g, p, links) {
 
 /* ---------- Rastern ---------- */
 var flaeche = function (b, h) { var c = document.createElement('canvas'); c.width = b; c.height = h; return c; };
-function alsBild(svg, b, h, vb) { return new Promise(function (gut, weh) { var i = new Image(); i.onload = function () { svg.indexOf('<image') < 0 ? gut(i) : setTimeout(function () { gut(i); }, 120); };      /* iPhone: eingebettetes Logo braucht einen Moment */ i.onerror = function () { weh(new Error('Figur konnte nicht gezeichnet werden.')); }; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + b + '" height="' + h + '" viewBox="' + vb + '">' + svg + '</svg>'); }); }
+function alsBild(svg, b, h, vb) { return new Promise(function (gut, weh) { var i = new Image(); i.onload = function () { svg.indexOf('<image') < 0 ? gut(i) : setTimeout(function () { gut(i); }, GESICHT ? 250 : 120); };      /* iPhone: eingebettetes Logo braucht einen Moment */ i.onerror = function () { weh(new Error('Figur konnte nicht gezeichnet werden.')); }; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + b + '" height="' + h + '" viewBox="' + vb + '">' + svg + '</svg>'); }); }
 async function pixelDaten(svg, b, h, vb) { var i = await alsBild(svg, b, h, vb), c = flaeche(b, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, b, h); return x.getImageData(0, 0, b, h); }
 async function logoLaden() { if (LOGO) return; var b = await (await fetch('logo.png')).blob(); LOGO = await new Promise(function (g) { var r = new FileReader(); r.onload = function () { g(r.result); }; r.readAsDataURL(b); }); }
 /* Ausschnitt auf w x h Pixel: Flaechenmittel, schaerfen, kraeftiger, harte Kante. Ergebnis (w+2)x(h+2): rgb + 0 leer / 1 Farbe / 2 Umriss */

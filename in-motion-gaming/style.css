@@ -6,7 +6,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--zw);outline-offset:2px}
 [hidden]{display:none!important}
 .w{max-width:620px;margin:0 auto;padding:10px 16px calc(100px + env(safe-area-inset-bottom))}
-.kopf{display:flex;align-items:center;gap:10px;min-height:52px}.kopf h1{font-size:18px;line-height:1.2;margin:0;flex:1;overflow-wrap:anywhere;outline:0}.kopf .lo{width:48px;height:48px;border-radius:50%;background:#000;padding:3px;flex:none}.kopf .ik{font-size:14px;padding:0 11px}
+.kopf{display:flex;align-items:center;gap:10px;min-height:52px}.kopf h1{font-size:18px;line-height:1.2;margin:0;flex:1;overflow-wrap:anywhere;outline:0}.kopf .lo{width:48px;height:48px;border-radius:50%;background:#000;padding:3px;flex:none}.kopf .ik{font-size:14px;padding:0 11px}.tit{flex:1}.tit small{color:var(--mu);font-size:14px}a{color:inherit}
 .ik{min-width:46px;height:46px;border:1px solid var(--ra);border-radius:12px;background:var(--ka);padding:0 12px;font-weight:700;font-size:16px;flex:none}
 .kn{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 16px;border-radius:14px;border:1.5px solid var(--ra);background:var(--ka);font-weight:700;margin-top:10px;text-align:center;text-decoration:none;color:var(--tx)}
 .kn.gr{background:var(--ak);border-color:var(--ak);color:var(--at)}.kn.rot{color:var(--ro);border-color:#7a3340}.kn:disabled,.ik:disabled{opacity:.5;cursor:default}
@@ -44,3 +44,8 @@ textarea{width:100%;min-height:150px;border-radius:12px;border:1.5px solid var(-
 .tafel .alle{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-around;gap:.6vmin}.tafel .sp{border:1px solid var(--ra);border-radius:1vmin;padding:.6vmin 1.2vmin;font-size:2.6vmin;font-weight:700}.tafel .sp div{height:1.35em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tafel .sp .aus{color:#77778a;text-decoration:line-through}.tafel .sp .wei{color:var(--ak)}
 .tafel footer{font-size:3.4vmin;font-weight:800;color:#ffd23c;text-align:center;min-height:1.4em}
 @media(max-width:700px){.tafel{height:auto;min-height:100dvh;overflow:auto}.tafel main{grid-auto-flow:row}}
+/* Gaeste-Seite und QR-Schild */
+select.ik{width:auto;margin:0;display:inline-block;min-height:46px;padding:0 8px}.ich{height:230px;margin:-4px 0 0}.ich svg{height:100%}.nam{font-size:26px;letter-spacing:.04em}.bsp{width:100%;max-width:420px;border-radius:12px;image-rendering:pixelated}.mitte h2{font-size:22px;margin-top:10px}
+.bogen{margin-top:12px}.bogen img{width:100%;display:block;border-radius:10px}
+@media print{@page{margin:0}body{background:#fff}body>*:not(#fen),#fen>section:not(:last-child),#fen .kopf,#fen .in>*:not(.bogen){display:none!important}#fen>section{position:static;background:#fff}#fen .w{max-width:none;padding:0}.bogen{margin:0}.bogen img{width:100vw;max-height:100vh;object-fit:contain;border-radius:0}}
+.zur{display:none}@media(max-width:700px){.zur{display:flex;flex:none}}

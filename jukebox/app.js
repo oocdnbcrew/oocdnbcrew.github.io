@@ -8,6 +8,7 @@ const W = {
   nl: ['Kies je muziek!', 'Nu te horen', 'Pauze', 'Dit blok is nog leeg.', 'Zet een blok in het midden.']
 }
 let sprache = W[merk.get('jb_sp')] ? merk.get('jb_sp') : W[(navigator.language || 'en').slice(0, 2)] ? navigator.language.slice(0, 2) : 'en'
+OOC_BLEIB.start('jb_t')
 let token = merk.get('jb_t'), ansicht = token ? 'admin' : 'gast', tab = 'jetzt', S = null, D = null, suche = '', hoch = null, gastS = null
 const FARBEN = ['#4df107', '#a64dff', '#ff3d81', '#ff8a00', '#ffd400', '#00d0ff', '#3d6bff', '#ff3b30', '#00e0a0', '#f2f2f5']
 const MISCH = '*'
@@ -79,9 +80,9 @@ function gastMalen() {
 }
 function anmelden() {
   const neu = gastS && !gastS.eingerichtet
-  fenster(neu ? 'Passwort festlegen' : 'Admin', `<form><label class="f">${neu ? 'Neues Admin-Passwort (mindestens 4 Zeichen)' : 'Passwort'}<input type="password" name="pw" autocomplete="${neu ? 'new' : 'current'}-password" required></label><button class="kn gr">${neu ? 'Speichern' : 'Anmelden'}</button></form>`, w => {
+  fenster(neu ? 'Passwort festlegen' : 'Admin', `<form class="karte"><div class="kopf"><img class="lo" src="icon.png" alt=""><div class="tit"><b>🎵 Jukebox</b><small>Out of Control – nur für die Crew</small></div></div><label class="f">${neu ? 'Neues Admin-Passwort (mindestens 4 Zeichen)' : 'Passwort'}<input type="password" name="pw" autocomplete="${neu ? 'new' : 'current'}-password" required></label><label class="ha"><input type="checkbox" data-bl><span>Auf diesem Gerät angemeldet bleiben</span></label><button class="kn gr">${neu ? 'Speichern' : 'Anmelden'}</button></form>${NETZ ? '<p class="hin">Es gilt das Passwort der OoC Zentrale.</p><p class="hin"><a href="https://oocdnbcrew.github.io/hub">⌂ Zur OoC Zentrale</a></p>' : ''}`, w => {
     $('input', w).focus()
-    $('form', w).onsubmit = e => { e.preventDefault(); tu($('.gr', w), async () => { token = (await ruf(neu ? 'erstes' : 'login', { pw: $('input', w).value })).token; merk.set('jb_t', token); ansicht = 'admin'; schliessAlle(); await adminStart() }) }
+    $('form', w).onsubmit = e => { e.preventDefault(); tu($('.gr', w), async () => { token = (await ruf(neu ? 'erstes' : 'login', { pw: $('input', w).value })).token; OOC_BLEIB.merken('jb_t', $('[data-bl]', w).checked); merk.set('jb_t', token); ansicht = 'admin'; schliessAlle(); await adminStart() }) }
   })
 }
 

@@ -9,6 +9,7 @@ var GAST_ADRESSE = PROBE || ONLINE ? 'https://oocdnbcrew.github.io/photobox/' : 
 var merk = { lies: function (k, s) { try { var v = localStorage.getItem('fb_' + k); return v === null ? s : JSON.parse(v); } catch (e) { return s; } }, setz: function (k, v) { try { v === null ? localStorage.removeItem('fb_' + k) : localStorage.setItem('fb_' + k, JSON.stringify(v)); } catch (e) { } } };
 function zufall(n, abc) { var a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, function (b) { return abc[b % abc.length]; }).join(''); }
 var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+OOC_BLEIB.start('fb_token');
 var GERAET = merk.lies('geraet') || (function () { var g = zufall(16, ABC); merk.setz('geraet', g); return g; })();
 var NEU_EVENT = { typ: 'ooc', art: 'party', name: 'Kabelsalat', album: 'Kabelsalat', zeile1: '', zeile2: '', datum: '', look: 'ooc', stil: 'fett', symbol: 'kein', logo: 'ks', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, direkt: true, contest: false, druck: true, fertig: true };
 var NEU_VERLEIH = { typ: 'verleih', art: 'hochzeit', name: '', zeile1: '', zeile2: '', datum: '', look: 'elegant', stil: 'elegant', symbol: 'herz', logo: 'kein', rahmen: 'glatt', qr: true, gruss: '', proGast: 3, galerie: true, druck: true, fertig: false };

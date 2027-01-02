@@ -150,8 +150,8 @@ async function senden(img, lage, druck, spass) {
 
 /* ---------- Anmelden ---------- */
 function login() {
-  var f = h('input.ein', { type: 'password', autocomplete: 'current-password', 'aria-label': t('Passwort oder Miet-Code') }), tu = async function () { var r = await api('login', { w: f.value, geraet: GERAET }); merk.setz('token', r.token); await fensterZu(); verwaltung(); };
-  fenster(t('Anmelden'), [h('form', { onsubmit: function (e) { e.preventDefault(); this.querySelector('button').click(); } }, h('label.f', {}, h('span', {}, t('Passwort oder Miet-Code')), f)), knopf(t('Anmelden'), tu, 'gr'), PROBE && h('p.probe', {}, 'Probe: Ohne Passwort auf „Anmelden“ tippen öffnet den Admin.')]); f.form.append(h('button', { hidden: true, type: 'button', onclick: function () { tu().catch(fehler); } })); f.focus();
+  var f = h('input.ein', { type: 'password', autocomplete: 'current-password', 'aria-label': t('Passwort oder Miet-Code') }), tu = async function () { var r = await api('login', { w: f.value, geraet: GERAET }); OOC_BLEIB.merken('fb_token', bl.checked); merk.setz('token', r.token); await fensterZu(); verwaltung(); }, bl = h('input', { type: 'checkbox' });
+  fenster(t('Anmelden'), [h('form', { onsubmit: function (e) { e.preventDefault(); this.querySelector('button[hidden]').click(); } }, h('label.f', {}, h('span', {}, t('Passwort oder Miet-Code')), f), h('label.einw', {}, bl, h('span', {}, t('Auf diesem Gerät angemeldet bleiben')))), knopf(t('Anmelden'), tu, 'gr'), PROBE && h('p.probe', {}, 'Probe: Ohne Passwort auf „Anmelden“ tippen öffnet den Admin.')]); f.form.append(h('button', { hidden: true, type: 'button', onclick: function () { tu().catch(fehler); } })); f.focus();
 }
 async function verwaltung() { try { D = await api('lesen'); } catch (e) { return fehler(e); } window.scrollTo(0, 0); if (D.rolle === 'admin') admin(); else if (D.event.fertig) mieter(); else assistent(1); }
 function abmelden() { merk.setz('token', null); if (location.search) history.replaceState(null, '', location.pathname + (/[?&]probe=1/.test(location.search) ? '?probe=1' : '')); los(); }
@@ -259,8 +259,8 @@ function wlanTeil(zeile) {
   return [h('p.hin', {}, 'Hier holt sich die Box ihr Internet: WLAN am Veranstaltungsort oder Hotspot vom Handy. Sie merkt sich jedes WLAN. Geh dafür mit dem Handy ins WLAN „' + ((D.box.wlan || {}).name || 'Fotobox') + '“, dann bleibst du beim Umstellen verbunden.'), suchen, liste, knopf('Anderer Name (verstecktes WLAN)', function () { return wlanFenster('', los2); }, 'kl')];
 }
 function wlanFenster(name, los2) {
-  var n = name, pw = '', f = feld('WLAN-Passwort', '', function (v) { pw = v; }, { type: 'password', maxlength: 63, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }), ein = f.querySelector('input');
-  fenster(name || 'Verstecktes WLAN', [name ? null : feld('Name vom WLAN', '', function (v) { n = v; }, { maxlength: 32, autocapitalize: 'off' }), f, h('label', { style: 'display:flex;gap:8px;align-items:center;margin:10px 0' }, h('input', { type: 'checkbox', onchange: function () { ein.type = this.checked ? 'text' : 'password'; } }), 'Passwort anzeigen'),
+  var n = name, pw = '', f = feld('WLAN-Passwort', '', function (v) { pw = v; }, { type: 'password', maxlength: 63, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  fenster(name || 'Verstecktes WLAN', [name ? null : feld('Name vom WLAN', '', function (v) { n = v; }, { maxlength: 32, autocapitalize: 'off' }), f,
     knopf('Verbinden', async function () { if (!n.trim()) return toast('Der Name fehlt.', true); if (name && pw.length < 8) return toast(FEHLER.wlanpw, true); await fensterZu(); await los2(n, pw); }, 'gr')].filter(Boolean));
 }
 
