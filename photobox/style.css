@@ -100,3 +100,8 @@ details.kl .ein,details.kl .seg button:not([aria-pressed=true]),details.kl .wahl
 @media print{@page{size:A5 landscape;margin:0}body{background:none}body>*:not(.druckt){display:none!important}.druckt{position:static;overflow:visible;background:none}.druckt .kopf,.druckt .nd{display:none!important}.druckt .w{padding:0;max-width:none}.schrah{border:0;overflow:visible}.schild{zoom:1!important}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}.dreh{animation-duration:2s}}
 .licht{max-width:330px;margin:12px auto 0;border:1px solid var(--rand,#8884);border-radius:14px;padding:0 14px;text-align:center}.licht summary{cursor:pointer;padding:12px 0;font-size:15px;font-weight:600;list-style-position:inside}.licht .zoom{margin:6px auto 10px}.licht .zoom span{width:84px;flex:none;text-align:left}.licht .ik{width:auto;padding:0 16px;margin:2px auto 14px;font-size:14px}
+#oocNav{--nh:calc(52px + env(safe-area-inset-bottom));position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;align-items:center;gap:8px;height:var(--nh);padding:0 10px env(safe-area-inset-bottom);background:#0a0a0e;border-top:1px solid #2a2a33}
+.navAn #oocNav{display:flex}#oocNav [hidden]{display:none!important}
+#oocNav button,#oocNav a{font:800 14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:9px 14px;border-radius:99px;border:1.5px solid #ffc83d;background:#16161c;color:#fff;cursor:pointer;text-decoration:none;white-space:nowrap}#oocNav a{border-color:#4df107}
+.navAn #app{padding-bottom:calc(52px + env(safe-area-inset-bottom))}.navAn .fen{bottom:calc(52px + env(safe-area-inset-bottom))}.navAn .toast{bottom:calc(66px + env(safe-area-inset-bottom))}
+.fen:focus{outline:none}

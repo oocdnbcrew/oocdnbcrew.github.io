@@ -31,12 +31,33 @@ function schalter(name, klein, an, f) { return h('label.sw', {}, h('div', {}, h(
 function lab(s) { return h('div.lab', {}, s); }
 /* Fenster: Zurueck-Taste am Handy schliesst immer das oberste */
 function fenster(titel, inhalt, o) {
-  o = o || {}; var w = h('div.w' + (o.breit ? '.breit' : '')), k = h('div.kopf', {}, h('button.ik', { type: 'button', onclick: function () { history.back(); } }, '← ' + t('Zurück')), h('b', {}, titel)), d = h('div.fen', { role: 'dialog', 'aria-label': titel });
+  o = o || {}; var w = h('div.w' + (o.breit ? '.breit' : '')), k = h('div.kopf', {}, h('b', {}, titel)), d = h('div.fen', { role: 'dialog', 'aria-label': titel, tabindex: '-1' });
   if (o.gross) { d.classList.add('gross'); d.append(k); d.append.apply(d, inhalt); } else { w.append(k); w.append.apply(w, [].concat(inhalt).filter(Boolean)); d.append(w); }
-  document.body.append(d); document.body.style.overflow = 'hidden'; FENSTER.push({ d: d, zu: o.zu }); history.pushState({ f: FENSTER.length }, ''); k.firstChild.focus({ preventScroll: true }); return d;
+  document.body.append(d); document.body.style.overflow = 'hidden'; FENSTER.push({ d: d, zu: o.zu }); history.pushState({ f: FENSTER.length }, ''); leiste(); d.focus({ preventScroll: true }); return d;
 }
 function fensterZu() { return new Promise(function (ok) { if (!FENSTER.length) return ok(); addEventListener('popstate', function () { setTimeout(ok, 0); }, { once: true }); history.back(); }); }
-addEventListener('popstate', function () { var f = FENSTER.pop(); if (!f) return; f.d.remove(); if (!FENSTER.length) document.body.style.overflow = ''; if (f.zu) f.zu(); });
+addEventListener('popstate', function () { var f = FENSTER.pop(); if (!f) return; f.d.remove(); if (!FENSTER.length) document.body.style.overflow = ''; leiste(); if (f.zu) f.zu(); });
+/* Einheitliche OoC-Leiste unten wie in allen Apps (Vorlage: ooc-huelle/_bau.py #oocNav): „← Zurück“ fuer alle, „⌂ Zentrale“ nur fuer Admins.
+   ← schliesst erst das oberste Fenster, dann die Unteransicht (UNTER), sonst zurueck zur Seite davor. */
+var UNTER = null, HUB = 'https://oocdnbcrew.github.io/hub', VON = String(document.referrer || ''),
+  VON_OOC = /^https:\/\/(oocdnbcrew\.github\.io|[\w.-]+\.googleusercontent\.com|script\.google\.com)(\/|$)/.test(VON) && VON.split('#')[0] !== location.href.split('#')[0],
+  NEU_TAB = history.length < 2 && (VON_OOC || !!window.opener), NAV = null, navLaeuft = false;
+function istAdmin() { return !!(D && D.rolle === 'admin' && merk.lies('token', '')); }
+function leiste(unter) {
+  if (unter !== undefined) UNTER = unter;
+  if (!NAV) { NAV = h('div', { id: 'oocNav' }, h('button', { type: 'button', onclick: function () { navZurueck().catch(fehler); } }), h('a', { href: HUB, target: '_top' }, '⌂ Zentrale')); document.body.append(NAV); }
+  var hub = istAdmin() && (ONLINE || PROBE), z = FENSTER.length > 0 || !!UNTER || NEU_TAB || VON_OOC || hub;
+  NAV.firstChild.textContent = '← ' + t('Zurück'); NAV.firstChild.hidden = !z; NAV.lastChild.hidden = !hub;
+  document.documentElement.classList.toggle('navAn', z || hub);
+}
+async function navZurueck() {
+  if (navLaeuft) return; navLaeuft = true; setTimeout(function () { navLaeuft = false; }, 350);
+  if (FENSTER.length) return history.back();
+  if (UNTER) return UNTER();
+  if (D) await sichern();
+  if (NEU_TAB) { window.close(); await warte(400); location.href = /^https:\/\/oocdnbcrew\.github\.io\//.test(VON) ? VON : HUB; return; }
+  if (VON_OOC) history.back(); else location.href = HUB;
+}
 function frage(titel, text, ja, f, danach) { fenster(titel, [h('p', { style: 'font-size:18px' }, text), knopf(ja, async function () { await f(); await fensterZu(); if (danach) await danach(); }, 'rot'), knopf(t('Abbrechen'), fensterZu)]); }
 function probeHinweis() { return PROBE && h('p.probe', {}, t('Probe: Fotos bleiben auf diesem Gerät, es wird noch nichts gedruckt.')); }
 async function kopieren(s) { try { await navigator.clipboard.writeText(s); } catch (e) { var i = h('textarea', { value: s }); document.body.append(i); i.select(); document.execCommand('copy'); i.remove(); } toast('Link kopiert'); }
@@ -45,7 +66,7 @@ function laden(url, name) { var a = h('a', { href: url, download: name }); docum
 /* ---------- Gaeste ---------- */
 function kopfGast() { return h('div.kopf', {}, sprachwahl(), h('span.luft'), !(INFO && INFO.event.typ === 'verleih') && h('img.lo', { src: 'ooc.png', alt: 'Out of Control' }), h('span.luft'), INFO && INFO.ohnePw && !merk.lies('token', '') ? null : h('button.ik', { type: 'button', 'aria-label': t('Anmelden'), html: IK.schluessel, onclick: merk.lies('token', '') ? verwaltung : login })); }
 async function gast() {
-  var e = INFO.event; sprachModus(e.typ === 'ooc' ? 'ooc' : 'gast'); look(e.look); document.title = (e.name || 'Out of Control') + ' · ' + t('Fotobox');
+  var e = INFO.event; sprachModus(e.typ === 'ooc' ? 'ooc' : 'gast'); look(e.look); leiste(merk.lies('token', '') ? verwaltung : null); document.title = (e.name || 'Out of Control') + ' · ' + t('Fotobox');
   if (!e.fertig) return APP.replaceChildren(h('div.w', {}, kopfGast(), probeHinweis(), h('div.held', {}, h('h1', {}, t('Diese Fotobox wird gerade eingerichtet.')), h('p', {}, t('Schau gleich noch mal vorbei.')))));
   var wahl = function (kam) { return h('input', { type: 'file', accept: 'image/*', capture: kam ? 'environment' : null, hidden: true, onchange: async function () { var f = this.files[0]; this.value = ''; if (f) try { await bearbeiten(f); } catch (x) { fehler(x); } } }); }, k = wahl(true), b = wahl(false), rest = h('p.hin.mitte'), meine = h('div');
   APP.replaceChildren(h('div.w', {}, kopfGast(), probeHinweis(),
@@ -150,7 +171,7 @@ async function testdruck() { await sichern(); var img = await bildLaden(D.event.
 /* ---------- Mieter ---------- */
 function kopfMieter() { return h('div.kopf', {}, h('img.lo', { src: 'ooc.png', alt: 'Out of Control' }), h('b', {}, t('Eure Fotobox')), h('span.luft'), sprachwahl(), h('button.ik', { type: 'button', onclick: function () { sichern().catch(fehler); abmelden(); } }, t('Abmelden'))); }
 function assistent(n) {
-  var e = D.event; sprachModus('gast'); look(e.look); vHalt = null; window.scrollTo(0, 0); merk.setz('schritt', n);
+  var e = D.event; sprachModus('gast'); look(e.look); leiste(n > 1 ? function () { assistent(n - 1); } : e.fertig ? mieter : null); vHalt = null; window.scrollTo(0, 0); merk.setz('schritt', n);
   var kopf = h('div.sch', { role: 'img', 'aria-label': t('Schritt {n} von 5', { n: n }) }, [1, 2, 3, 4, 5].map(function (i) { return h('i' + (i <= n ? '.an' : '')); })), teil, titel;
   if (n === 1) { titel = t('Was feiert ihr?'); teil = [h('p.hin', { style: 'margin:0 0 16px' }, t('In fünf kurzen Schritten ist sie fertig. Ändern könnt ihr später alles.')), seg(ARTEN, e.art, function (v) { var l = { hochzeit: ['elegant', 'elegant', 'herz'], geburtstag: ['bunt', 'fett', 'stern'], familie: ['elegant', 'elegant', 'stern'], firma: ['schlicht', 'modern', 'kein'], party: ['ooc', 'fett', 'note'], andere: ['schlicht', 'modern', 'kein'] }[v]; setz({ art: v, look: l[0], stil: l[1], symbol: l[2] }); look(l[0]); }, 'wahl')]; }
   if (n === 2) {
@@ -165,7 +186,7 @@ function assistent(n) {
 }
 function zahlen(z, extra) { return h('div.zahl', { style: extra ? '' : 'grid-template-columns:repeat(3,1fr)' }, h('div', {}, h('b', {}, z.fotos), t('Fotos')), h('div', {}, h('b', {}, z.drucke), t('gedruckt')), h('div', {}, h('b', {}, z.wartet), t('warten')), extra); }
 function mieter() {
-  var e = D.event; sprachModus('gast'); look(e.look); window.scrollTo(0, 0);
+  var e = D.event; sprachModus('gast'); look(e.look); leiste(null); window.scrollTo(0, 0);
   APP.replaceChildren(h('div.w', {}, kopfMieter(), probeHinweis(), h('div.held', {}, h('h1', {}, e.name), h('p', {}, t('Eure Fotobox ist bereit'))), zahlen(D.zahl),
     knopf(t('Schild für die Box'), schild, 'gr'), knopf(t('Teststicker drucken'), testdruck, '', 'drucker'), knopf(t('So sehen es eure Gäste'), async function () { INFO = await api('info'); gast(); }), knopf(t('Einstellungen ändern'), function () { assistent(1); }), knopf(t('Alle Fotos'), fotoListe, '', 'bild'), knopf(t('Alle Fotos herunterladen'), allesLaden), h('p.hin', {}, t('Nach der Feier löscht Out of Control alle Fotos von der Box. Ladet sie vorher herunter.'))));
 }
@@ -254,7 +275,8 @@ function admin() {
   var logos = [['ks', 'Kabelsalat'], ['oa', 'Open Air'], ['cb', 'Corso & Bass'], ['vn', 'Vinyl Night'], ['ril', 'Ruhr in Love'], ['ooc', 'Out of Control'], ['kein', 'Nur Schrift']], neu = function () { admin(); }, inetZ = b.inet ? inetZeile(b.inet) : null;
   var eventTeil = miet ? [h('p.hin', {}, 'Gerade verliehen. Name, Look und Sticker stellt der Mieter ein. Du kannst hier trotzdem alles ändern. Fotos einer Vermietung kommen nie in eure Bildergalerie.'), feld('Name', e.name, function (v) { setz(e.zeile1 === e.name || !e.zeile1 ? { name: v, zeile1: v } : { name: v }, 1); }), lab('Look der Seite'), seg(LOOKS, e.look, function (v) { setz({ look: v }); })]
     : [lab('Welches Event?'), seg(OOC_EVENTS.map(function (x) { return [x[0], x[0]]; }), e.name, function (v) { var x = OOC_EVENTS.find(function (y) { return y[0] === v; }); setz({ contest: false, name: x[0], album: albumVorschlag(x[0]), logo: x[1], zeile1: x[2], zeile2: x[3], stil: 'fett' }); admin(); }, 'wahl'), feld('Name auf der Seite', e.name, function (v) { setz({ name: v }); }), feld('Album in der Bildergalerie', e.album || e.name, function (v) { setz({ album: v }); }, { list: 'alben' }), h('datalist', { id: 'alben' }, (D.alben || []).map(function (x) { return h('option', { value: x }); })), schalter('Fotos direkt in die Bildergalerie', 'Aus: Jedes Foto wartet erst auf deine Freigabe. Gedruckt wird trotzdem.', direktAn(e), function (v) { setz({ direkt: v }); admin(); }), h('p.hin', {}, direktAn(e) ? 'Jedes Foto wird erst von der KI geprüft. Alles in Ordnung: Es kommt in dieses Album und wird gedruckt. Sonst: kein Druck, es wartet in deiner Freigabe-Liste im Foto-Admin.' : ['Die KI prüft weiter jedes Foto, bevor es gedruckt wird. In die Bildergalerie kommt es erst, wenn du es im Foto-Admin freigibst. ', h('a', { href: 'https://oocdnbcrew.github.io/photo-admin/', target: '_top', style: 'color:var(--akz)' }, 'Foto-Admin öffnen')]), schalter('Fotocontest mit Voting', 'Gäste können ihr Foto gleich beim Contest von diesem Event anmelden. Auf dem Sticker steht dann „Vote for me!“.', e.contest === true, async function (v) { setz({ contest: v }); admin(); try { await sichern(); var n = await api('lesen'); D.contestOffen = n.contestOffen; admin(); } catch (x) { fehler(x); } }), e.contest === true && D.contestOffen === false ? h('p.probe', {}, 'Der Contest für dieses Event ist im Foto-Admin gerade geschlossen. Solange sehen Gäste den Mitmach-Knopf nicht.') : null, e.contest === true && !/kabelsalat/i.test(e.album || e.name) ? h('p.hin', {}, 'Preis, Abstimmung und Rangliste stellst du im Foto-Admin ein, bei „Gewinner per Voting“.') : null, feld('Begrüßung', e.gruss, function (v) { setz({ gruss: v }); }, { zeilen: 1, maxlength: 120, placeholder: 'Mach ein Foto und druck es als Sticker.' })];
-  APP.replaceChildren(h('div.w.breit', {}, h('div.kopf', {}, h('img.lo', { src: 'ooc.png', alt: 'Out of Control' }), h('b', {}, 'Fotobox Admin'), h('span.luft'), ONLINE || PROBE ? h('a.ik', { href: 'https://oocdnbcrew.github.io/hub', target: '_top', title: 'Zur OoC Zentrale', 'aria-label': 'Zur OoC Zentrale' }, '⌂') : null, h('button.ik', { type: 'button', 'aria-label': 'Gäste-Ansicht', title: 'Gäste-Ansicht', onclick: async function () { try { await sichern(); INFO = await api('info'); gast(); } catch (x) { fehler(x); } } }, '👁'), h('button.ik', { type: 'button', onclick: function () { sichern().catch(fehler); abmelden(); } }, 'Abmelden')), probeHinweis(),
+  leiste(null);
+  APP.replaceChildren(h('div.w.breit', {}, h('div.kopf', {}, h('img.lo', { src: 'ooc.png', alt: 'Out of Control' }), h('b', {}, 'Fotobox Admin'), h('span.luft'), h('button.ik', { type: 'button', 'aria-label': 'Gäste-Ansicht', title: 'Gäste-Ansicht', onclick: async function () { try { await sichern(); INFO = await api('info'); gast(); } catch (x) { fehler(x); } } }, '👁'), h('button.ik', { type: 'button', onclick: function () { sichern().catch(fehler); abmelden(); } }, 'Abmelden')), probeHinweis(),
     zahlen(D.zahl, h('div', {}, h('b', {}, b.papier), 'Etiketten')),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, h('span', { style: 'flex:1 1 140px' }, h('span.punkt' + (D.an ? '.an' : '')), PROBE ? 'Drucker: Probe' : D.an ? 'Drucker bereit' : ONLINE && (!D.gesehen || Date.now() - D.gesehen > 90000) ? 'Box nicht verbunden' : 'Drucker nicht gefunden'), knopf(b.pause ? '▶ Weiter drucken' : '⏸ Drucker anhalten', async function () { await boxSetz({ pause: !b.pause }); neu(); }, 'kl'), knopf('Teststicker', testdruck, 'kl', 'drucker'), knopf('Fotos', fotoListe, 'kl', 'bild')),
     inetZ,
@@ -289,6 +311,6 @@ async function los() {
       if (INFO.ohnePw) try { merk.setz('token', (await api('login', { w: '', geraet: GERAET })).token); return verwaltung(); } catch (e) { if (e.message !== 'falsch') throw e; }
       login();
     }
-  } catch (e) { APP.replaceChildren(h('div.w', {}, kopfGast(), h('div.held', {}, h('h1', {}, 'Fotobox'), h('p', {}, t(FEHLER.netz))), knopf('↻', function () { return los(); }, 'gr'))); }
+  } catch (e) { APP.replaceChildren(h('div.w', {}, kopfGast(), h('div.held', {}, h('h1', {}, 'Fotobox'), h('p', {}, t(FEHLER.netz))), knopf('↻', function () { return los(); }, 'gr'))); leiste(null); }
 }
 los();
