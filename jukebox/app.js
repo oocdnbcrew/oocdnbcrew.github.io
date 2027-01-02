@@ -322,7 +322,7 @@ function boxNetz(w) {
   const b = S.box
   w.innerHTML = `<div class="karte"><label class="f">Klotz wird weggenommen</label>${wahl('weg', b.weg, [['stopp', '⏸ Musik stoppt', ''], ['weiter', '▶ Läuft weiter', '']])}<label class="f">Klack-Geräusch beim Auflegen</label>${wahl('klack', b.klack ? '1' : '', [['1', 'An', ''], ['', 'Aus', '']])}<label class="f">Höchste Lautstärke <b id="mz">${b.max}</b><input type="range" id="mx" min="10" max="100" step="5" value="${b.max}"></label></div>
   <details data-d="code" ${offen('code')}><summary>🔗 Box verbinden</summary><div><p class="hin">Nur einmal nötig. Der Code kommt an der Box unter ⚙️ Box → „Internet-Seite“ hinein. Bitte nicht weitergeben.</p><div id="co"></div><button class="kn" data-co>Box-Code zeigen</button></div></details>
-  <details data-d="npw" ${offen('npw')}><summary>🔑 Passwort</summary><div><p class="hin">Das Passwort für diese Seite steht in einer Tabelle im Drive. Dort kannst du es ändern.</p><a class="kn" target="_blank" rel="noopener" href="${esc(D.links.pw)}">Tabelle öffnen</a></div></details>
+  <details data-d="npw" ${offen('npw')}><summary>🔑 Passwort</summary><div><p class="hin">Es gilt das Passwort der OoC Zentrale. Wenn du hier ein eigenes willst, trag es in die Tabelle ein.</p><a class="kn" target="_blank" rel="noopener" href="${esc(D.links.pw)}">Tabelle öffnen</a></div></details>
   <p class="hin">Spotify, Tonausgang und WLAN stellst du direkt an der Box ein.</p>`
   const setz = async a => { await ruf('box', a); S = await ruf('astand'); inhalt() }
   w.querySelectorAll('[data-d]').forEach(d => d.ontoggle = () => merk.set('jb_d_' + d.dataset.d, d.open ? '1' : null))
