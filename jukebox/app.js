@@ -41,15 +41,14 @@ let still = 0
 function fenster(titel, html, los) {
   const s = document.createElement('section')
   s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', titel)
-  s.innerHTML = `<div class="w"><div class="kopf"><button class="ik" data-zu aria-label="Zurück">←</button><h1>${esc(titel)}</h1></div><div class="in">${html}</div></div>`
+  s.innerHTML = `<div class="w"><div class="kopf"><h1 tabindex="-1">${esc(titel)}</h1></div><div class="in">${html}</div></div>`
   $('#fen').append(s); stapel.push(s); history.pushState({ f: stapel.length }, '')
   document.body.style.overflow = 'hidden'
-  $('[data-zu]', s).onclick = () => zu()
-  los?.($('.in', s), s); $('[data-zu]', s).focus({ preventScroll: true })
+  $('h1', s).focus({ preventScroll: true }); los?.($('.in', s), s); window.OOC_LEISTE?.zeig?.()
   return s
 }
 const zu = () => history.back()
-function weg() { stapel.pop()?.remove(); if (!stapel.length) document.body.style.overflow = '' }
+function weg() { stapel.pop()?.remove(); if (!stapel.length) document.body.style.overflow = ''; window.OOC_LEISTE?.zeig?.() }
 function schliessAlle() { const n = stapel.length; while (stapel.length) weg(); if (n) { still++; history.go(-n) } }
 addEventListener('popstate', () => { if (still) { still--; return } weg() })
 const frage = (titel, text, knopf, f) => fenster(titel, `<p>${esc(text)}</p><button class="kn rot" data-ja>${esc(knopf)}</button><button class="kn" data-nein>Abbrechen</button>`, w => {
@@ -70,7 +69,7 @@ const wahl = (name, wert, l) => `<div class="wahl">${l.map(([v, t, k]) => `<butt
 function gastMalen() {
   const g = gastS || {}, w = W[sprache]
   document.documentElement.lang = sprache
-  const html = `<div class="w gast"><div class="kopf"><select class="ik" data-sp aria-label="Language">${Object.keys(W).map(k => `<option ${k === sprache ? 'selected' : ''} value="${k}">${k.toUpperCase()}</option>`).join('')}</select><h1></h1><button class="ik" data-key aria-label="Admin">🔑</button></div>
+  const html = `<div class="w gast"><div class="kopf"><select class="ik" data-sp aria-label="Language">${Object.keys(W).map(k => `<option ${k === sprache ? 'selected' : ''} value="${k}">${k.toUpperCase()}</option>`).join('')}</select><img class="lo" src="icon.png" alt="Out of Control"><button class="ik" data-key aria-label="Admin">🔑</button></div>
   <main aria-live="polite">${g.fremd ? `<h2>${w[3]}</h2>` : g.pl && (g.laeuft || g.liegt) ? `<p class="mitte art">${g.laeuft ? w[1] : w[2]}</p>${klotz(g.pl, g.laeuft)}<div class="mitte"><div class="tit">${esc(g.titel)}</div><div class="art">${esc(g.artist)}</div></div>` : `<h2>${w[0]}</h2>${klotz(null, false)}<p class="mitte art">${w[4]}</p>`}</main></div>`
   if ($('#app').dataset.h !== html) {
     $('#app').innerHTML = $('#app').dataset.h = html
@@ -93,8 +92,9 @@ function malen() {
   delete $('#app').dataset.h
   if (ansicht === 'gast') return gastMalen()
   document.documentElement.lang = 'de'
-  $('#app').innerHTML = `<div class="w"><div class="kopf"><h1>Jukebox</h1><button class="ik" data-gast aria-label="Gäste-Ansicht">👁</button></div><div id="zl"></div><div id="in"></div></div><nav>${Object.entries(TABS).map(([k, [i, t]]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}><span>${i}</span>${t}</button>`).join('')}</nav>`
+  $('#app').innerHTML = `<div class="w"><div class="kopf"><img class="lo" src="icon.png" alt="Out of Control"><h1>Jukebox</h1><button class="ik" data-gast aria-label="Gäste-Ansicht" title="Gäste-Ansicht">👁</button><button class="ik" data-ab>Abmelden</button></div><div id="zl"></div><div id="in"></div></div><nav>${Object.entries(TABS).map(([k, [i, t]]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}><span>${i}</span>${t}</button>`).join('')}</nav>`
   $('[data-gast]').onclick = () => { ansicht = 'gast'; takt() }
+  $('[data-ab]').onclick = e => tu(e.currentTarget, async () => { if (!NETZ) await ruf('abmelden').catch(() => {}); token = null; merk.set('jb_t', null); ansicht = 'gast'; await takt() })
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; malen(); scrollTo(0, 0) })
   inhalt()
 }
@@ -323,14 +323,13 @@ function boxNetz(w) {
   w.innerHTML = `<div class="karte"><label class="f">Klotz wird weggenommen</label>${wahl('weg', b.weg, [['stopp', '⏸ Musik stoppt', ''], ['weiter', '▶ Läuft weiter', '']])}<label class="f">Klack-Geräusch beim Auflegen</label>${wahl('klack', b.klack ? '1' : '', [['1', 'An', ''], ['', 'Aus', '']])}<label class="f">Höchste Lautstärke <b id="mz">${b.max}</b><input type="range" id="mx" min="10" max="100" step="5" value="${b.max}"></label></div>
   <details data-d="code" ${offen('code')}><summary>🔗 Box verbinden</summary><div><p class="hin">Nur einmal nötig. Der Code kommt an der Box unter ⚙️ Box → „Internet-Seite“ hinein. Bitte nicht weitergeben.</p><div id="co"></div><button class="kn" data-co>Box-Code zeigen</button></div></details>
   <details data-d="npw" ${offen('npw')}><summary>🔑 Passwort</summary><div><p class="hin">Das Passwort für diese Seite steht in einer Tabelle im Drive. Dort kannst du es ändern.</p><a class="kn" target="_blank" rel="noopener" href="${esc(D.links.pw)}">Tabelle öffnen</a></div></details>
-  <p class="hin">Spotify, Tonausgang und WLAN stellst du direkt an der Box ein.</p><button class="kn" data-ab>Abmelden</button>`
+  <p class="hin">Spotify, Tonausgang und WLAN stellst du direkt an der Box ein.</p>`
   const setz = async a => { await ruf('box', a); S = await ruf('astand'); inhalt() }
   w.querySelectorAll('[data-d]').forEach(d => d.ontoggle = () => merk.set('jb_d_' + d.dataset.d, d.open ? '1' : null))
   w.querySelectorAll('[data-w]').forEach(k => k.onclick = () => tu(k, () => setz({ [k.dataset.w]: k.dataset.w === 'klack' ? !!k.dataset.v : k.dataset.v })))
   $('#mx', w).oninput = e => $('#mz').textContent = e.target.value
   $('#mx', w).onchange = e => tu(null, () => setz({ max: +e.target.value }))
   $('[data-co]', w).onclick = e => tu(e.target, async () => { $('#co', w).innerHTML = `<p style="word-break:break-all;user-select:all"><b>${esc((await ruf('boxkey')).key)}</b></p>` })
-  $('[data-ab]', w).onclick = () => { token = null; merk.set('jb_t', null); ansicht = 'gast'; takt() }
 }
 const offen = k => merk.get('jb_d_' + k) === '1' ? 'open' : ''
 function boxMalen(w) {
@@ -344,8 +343,7 @@ function boxMalen(w) {
   ${S.spotify.verbunden ? `<p>Abspielgerät: <b>${esc(S.spotify.geraet || 'noch keins')}</b></p><button class="kn" data-ge>Abspielgerät wählen</button><button class="kn rot" data-sw>Spotify trennen</button>` : `<p class="hin">Nötig sind Spotify Premium und ein Gerät mit Spotify-App, das am Lautsprecher hängt (z. B. ein altes Handy).</p><button class="kn" data-se>Spotify einrichten</button>`}</div></details>
   ${n ? `<details data-d="netz" ${offen('netz')}><summary>🌐 Internet <small>${n.da === 'ja' ? 'verbunden' + (n.netz ? ': ' + esc(n.netz) : '') : 'nicht verbunden'}</small></summary><div>${n.stick ? '<button class="kn" data-wl>WLAN wählen</button>' : '<p class="hin">Für Internet brauchst du einen WLAN-Stick oder ein Netzwerkkabel. Das eingebaute WLAN ist für die Admin-App da.</p>'}</div></details>` : ''}
   <details data-d="ab" ${offen('ab')}><summary>🔗 Internet-Seite <small>${!a.an ? 'nicht verbunden' : a.fehler ? 'wartet' : a.offen || a.fehlt ? 'überträgt' : 'alles übernommen'}</small></summary><div>${a.an ? `<p>${a.fehler ? '📴 ' + esc(a.fehler) : a.fehlt ? `⏳ Holt noch ${a.fehlt} Lieder` : a.offen ? '⏳ Überträgt Änderungen' : '✅ Alles übernommen'}</p><button class="kn rot" data-tr>Verbindung trennen</button>` : `<p class="hin">Dann kannst du Playlists und Lieder von überall ändern. Den Code findest du auf der Internet-Seite der Jukebox unter ⚙️ Box → „Box verbinden“.</p><label class="f">Box-Code<input type="text" id="bc" autocomplete="off"></label><button class="kn gr" data-vb>Verbinden</button>`}</div></details>
-  <details data-d="bx" ${offen('bx')}><summary>📦 Gerät</summary><div><p class="hin">NFC-Leser: ${esc(S.leser || 'keiner gefunden')}<br>Speicher: ${gb(D.platz.frei)} von ${gb(D.platz.alles)} frei</p><button class="kn" data-pw>Passwort ändern</button>${n ? '<button class="kn rot" data-aus>Jukebox ausschalten</button>' : ''}</div></details>
-  <button class="kn" data-ab>Abmelden</button>`
+  <details data-d="bx" ${offen('bx')}><summary>📦 Gerät</summary><div><p class="hin">NFC-Leser: ${esc(S.leser || 'keiner gefunden')}<br>Speicher: ${gb(D.platz.frei)} von ${gb(D.platz.alles)} frei</p><button class="kn" data-pw>Passwort ändern</button>${n ? '<button class="kn rot" data-aus>Jukebox ausschalten</button>' : ''}</div></details>`
   const setz = async a => { await ruf('box', a); S = await ruf('astand'); inhalt() }
   w.querySelectorAll('[data-d]').forEach(d => d.ontoggle = () => { merk.set('jb_d_' + d.dataset.d, d.open ? '1' : null); if (d.dataset.d === 'ton' && d.open) ausgaenge() })
   w.querySelectorAll('[data-w]').forEach(k => k.onclick = () => tu(k, () => setz({ [k.dataset.w]: k.dataset.w === 'klack' ? !!k.dataset.v : k.dataset.v })))
@@ -355,7 +353,6 @@ function boxMalen(w) {
   $('#mx', w).onchange = e => tu(null, () => setz({ max: +e.target.value }))
   $('[data-tt]', w).onclick = e => tu(e.target, () => ruf('testton'))
   const kl = (s, f) => { const k = $(s, w); if (k) k.onclick = f }
-  kl('[data-ab]', e => tu(e.target, async () => { await ruf('abmelden').catch(() => {}); token = null; merk.set('jb_t', null); ansicht = 'gast'; await takt() }))
   kl('[data-pw]', () => fenster('Passwort ändern', `<form><label class="f">Neues Passwort (mindestens 4 Zeichen)<input type="password" autocomplete="new-password" required></label><button class="kn gr">Speichern</button></form><p class="hin">Alle anderen Handys müssen sich danach neu anmelden.</p>`, v => $('form', v).onsubmit = e => { e.preventDefault(); tu($('.gr', v), async () => { token = (await ruf('pw', { pw: $('input', v).value })).token; merk.set('jb_t', token); zu(); melde('Gespeichert ✓') }) }))
   kl('[data-aus]', () => fenster('Jukebox ausschalten?', '<p>Warte danach 10 Sekunden, dann kannst du den Stecker ziehen. Zum Einschalten den Stecker wieder einstecken.</p><button class="kn rot" data-ja>Ausschalten</button>', v => $('[data-ja]', v).onclick = e => tu(e.target, async () => { await ruf('aus'); zu(); melde('Schaltet aus …') })))
   kl('[data-vb]', e => tu(e.target, async () => { await ruf('netzcode', { code: $('#bc', w).value }); S = await ruf('astand'); inhalt(); melde('Verbunden ✓') }))

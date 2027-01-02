@@ -6,7 +6,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--zw);outline-offset:2px}
 [hidden]{display:none!important}
 .w{max-width:620px;margin:0 auto;padding:10px 16px calc(100px + env(safe-area-inset-bottom))}
-.kopf{display:flex;align-items:center;gap:10px;min-height:52px}.kopf h1{font-size:20px;margin:0;flex:1;overflow-wrap:anywhere}
+.kopf{display:flex;align-items:center;gap:10px;min-height:52px}.kopf h1{font-size:18px;line-height:1.2;margin:0;flex:1;overflow-wrap:anywhere;outline:0}.kopf .lo{width:48px;height:48px;border-radius:50%;background:#000;padding:3px;flex:none}.kopf .ik{font-size:14px;padding:0 11px}
 .ik{min-width:46px;height:46px;border:1px solid var(--ra);border-radius:12px;background:var(--ka);padding:0 12px;font-weight:700;font-size:16px;flex:none}
 .kn{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 16px;border-radius:14px;border:1.5px solid var(--ra);background:var(--ka);font-weight:700;margin-top:10px;text-align:center;text-decoration:none;color:var(--tx)}
 .kn.gr{background:var(--ak);border-color:var(--ak);color:var(--at)}.kn.rot{color:var(--ro);border-color:#7a3340}.kn:disabled,.ik:disabled{opacity:.5;cursor:default}
