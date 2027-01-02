@@ -126,40 +126,53 @@ const GRUPPEN = [['Gesicht', [['foto', 'Gesicht'], ['haut', 'Hautfarbe'], ['gesi
 const naechste = (f, l) => { const a = hex(f); return l.reduce((b, c) => { const d = hex(c).reduce((s, v, i) => s + (v - a[i]) ** 2, 0); return d < b[0] ? [d, c] : b; }, [1e9, l[0]])[1]; };
 const wuerfel = l => l[Math.random() * l.length | 0], ersteW = l => Array.isArray(l[0]) ? l.map(x => x[0]) : l;
 function probe(c, x, y, r) { const d = c.getContext('2d').getImageData(Math.max(0, x - r), Math.max(0, y - r), 2 * r + 1, 2 * r + 1).data, k = [[], [], []]; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) k.forEach((l, q) => l.push(d[i + q])); return zuHex(k.map(l => l.sort((a, b) => a - b)[l.length >> 1] || 0)); }
+const SICHT = [['figur', '🧍', 'Figur'], ['kampf', '⚔️', 'Kombat'], ['kart', '🏁', 'Kart'], ['rennen', '🏎️', 'Rennen']];
+const ZIELE = [['augen', '👀 Gesicht sitzt schief', 'Tipp im Foto nacheinander auf beide Augen.'], ['haut', 'Hautfarbe', 'Tipp im Foto auf die Haut. Arme und Hände bekommen diese Farbe.'], ['haar', 'Haarfarbe', 'Tipp im Foto auf die Haare. Die Figur bekommt diese Farbe.'], ['shirt', 'Farbe vom Oberteil', 'Tipp im Foto auf das Oberteil. Die Figur bekommt diese Farbe.'], ['bartf', 'Bartfarbe', 'Tipp im Foto auf den Bart. Die Figur bekommt diese Farbe.'], ['hutf', 'Hutfarbe', 'Tipp im Foto auf den Hut. Die Figur bekommt diese Farbe.']];
 function gastFenster(alt, selbst) {
   const g = alt ? { ...START, ...alt.figur } : entwurf?.g || { ...START, akzent: wuerfel(TEILE.akzent) };
-  let atk = alt ? alt.atk : entwurf?.atk ?? Math.random() * 7 | 0, name = alt?.name || entwurf?.name || '', bild = null, ziel = 'haar', tipp = []; GESICHT = alt ? gesichtAus(alt.bild) : entwurf?.ges || '';
+  let atk = alt ? alt.atk : entwurf?.atk ?? Math.random() * 7 | 0, name = alt?.name || entwurf?.name || '', bild = null, ziel = '', tipp = [], sicht = 'figur', szZeit = 0, szNr = 0; GESICHT = alt ? gesichtAus(alt.bild) : entwurf?.ges || '';
   if (!alt) entwurf = { g, atk, name };
-  fenster(selbst ? 'Deine Figur' : alt ? alt.name : 'Neuer Gast', `<div class="vor"></div><div class="rei"><label class="kn">📷 Foto<input type="file" accept="image/*" capture="user" hidden></label><label class="kn">🖼️ Galerie<input type="file" accept="image/*" hidden></label><button class="ik" data-zuf aria-label="Zufällige Figur" style="margin-top:10px;min-height:52px">🎲</button></div>
-    <p class="hin">Nur das Gesicht kommt klein und verpixelt auf die Figur. Das Foto selbst bleibt auf diesem Handy.</p><div data-foto hidden><div class="opt" data-ziel>${[['augen', '👀 Augen'], ['haut', 'Haut'], ['haar', 'Haare'], ['shirt', 'Oberteil'], ['bartf', 'Bart'], ['hutf', 'Hut']].map(([k, t]) => `<button data-z="${k}" aria-pressed="${k === ziel}">${t}</button>`).join('')}</div><div class="foto"></div><p class="hin">Gesicht sitzt schief? „Augen“ wählen und im Foto auf beide Augen tippen. Farbe falsch? Oben auswählen und im Foto darauf tippen.</p></div>
+  fenster(selbst ? 'Deine Figur' : alt ? alt.name : 'Neuer Gast', `<div class="vor"></div><p class="hin">Hier ansehen, wie es im Spiel aussieht:</p><div class="sicht">${SICHT.map(([k, z, t]) => `<button data-si="${k}"><i>${z}</i><span>${t}</span></button>`).join('')}</div>
+    <p class="hin">Mach ein Foto oder nimm eins aus der Galerie. Der Würfel macht eine Figur ohne Foto.</p><div class="rei"><label class="kn">📷 Foto<input type="file" accept="image/*" capture="user" hidden></label><label class="kn">🖼️ Galerie<input type="file" accept="image/*" hidden></label><button class="ik" data-zuf aria-label="Zufällige Figur" style="margin-top:10px;min-height:52px">🎲</button></div>
+    <p class="hin">Nur das Gesicht kommt klein und verpixelt auf die Figur. Das Foto selbst bleibt auf diesem Handy.</p><details data-foto data-s="foto" hidden><summary>🔧 Passt etwas nicht? Hier ändern</summary><div><p><b>1. Tipp an, was nicht stimmt:</b></p><div class="opt" data-ziel>${ZIELE.map(([k, t]) => `<button data-z="${k}" aria-pressed="false">${t}</button>`).join('')}</div><p><b data-zt></b></p><div class="foto"></div></div></details>
     <label class="f">${selbst ? 'Dein Name oder Spitzname (Pflicht, höchstens 10 Zeichen)' : 'Name im Spiel (höchstens 10 Zeichen)'}<input type="text" maxlength="10" required autocomplete="off" value="${esc(name)}"></label>
     <div data-teile></div><details data-s="atk"><summary>Spezial-Attacke <small data-atkn></small></summary><div class="opt" data-atk>${ATTACKE.map((a, i) => `<button data-k="${i}">${a.join(' ')}</button>`).join('')}</div></details>
     <label class="ha"><input type="checkbox" data-ja><span>${selbst ? 'Ich bin einverstanden, dass meine Figur mit meinem Gesicht und mein Name im Spiel und auf der Bestenliste erscheinen. Out of Control speichert beides auf dem Spielgerät und im eigenen Drive, bis ich es hier lösche oder die Crew alles löscht. Unter 18: Ein Elternteil ist einverstanden.' : 'Der Gast ist einverstanden, als Figur mit seinem Gesicht im Spiel und mit Namen auf der Bestenliste zu erscheinen. Beides bleibt auf dem Raspberry und im Drive von Out of Control gespeichert, bis wir es löschen. Bei Minderjährigen: Ein Elternteil ist einverstanden.'}</span></label>
     <button class="kn gr" data-sp>✅ Ins Spiel</button>${alt && !selbst ? '<button class="kn rot" data-weg>🗑️ Gast löschen</button>' : ''}`, w => {
-    const zeig = () => { $('.vor', w).innerHTML = `<svg viewBox="40 10 250 300">${figurSvg(g, 0, false)}</svg><svg viewBox="0 -20 450 470"><g fill="none">${kopfSvg(g, 4)}</g></svg>`; $('[data-atkn]', w).textContent = ATTACKE[atk][1]; $$('[data-k]', w).forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === atk)); };
+    const zielText = () => { $('[data-zt]', w).textContent = ziel ? '2. ' + ZIELE.find(z => z[0] === ziel)[2] : '2. Dann im Foto auf die richtige Stelle tippen.'; $$('[data-z]', w).forEach(x => { x.setAttribute('aria-pressed', x.dataset.z === ziel); x.hidden = x.dataset.z === 'bartf' && g.bart === 'kein' || x.dataset.z === 'hutf' && g.hut === 'keiner'; }); };
+    const spielbild = async () => {
+      const nr = ++szNr, v = $('.vor', w); v.classList.add('baut');
+      try { const s = await szene(sicht, g, name); if (nr !== szNr || !v.isConnected) return; v.replaceChildren(s.bild); szLos(s, sicht); } catch (e) { if (nr === szNr) melde(e.message, true); } finally { if (nr === szNr) v.classList.remove('baut'); }
+    };
+    const zeig = () => {
+      $$('[data-si]', w).forEach(b => b.setAttribute('aria-pressed', b.dataset.si === sicht)); clearTimeout(szZeit); szNr++; zielText();
+      if (sicht === 'figur') { $('.vor', w).classList.remove('baut'); $('.vor', w).innerHTML = `<svg viewBox="40 10 250 300">${figurSvg(g, 0, false)}</svg><svg viewBox="0 -20 450 470"><g fill="none">${kopfSvg(g, 4)}</g></svg>`; } else { $('.vor', w).classList.add('baut'); szZeit = setTimeout(spielbild, 250); }
+      $('[data-atkn]', w).textContent = ATTACKE[atk][1]; $$('[data-k]', w).forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === atk));
+    };
+    $$('[data-si]', w).forEach(b => { b.onclick = () => { sicht = b.dataset.si; zeig(); }; });
     const teile = () => {
       const auf = $$('[data-teile] details[open]', w).map(d => d.dataset.s);
       $('[data-teile]', w).innerHTML = GRUPPEN.map(([t, l]) => `<details data-s="${t}"${auf.includes(t) ? ' open' : ''}><summary>${t}</summary><div>${l.filter(([k]) => GESICHT ? g.foto !== 'ja' || !['auge', 'brauen'].includes(k) : k !== 'foto').map(([k, n, von]) => { const L = k === 'logo' ? [[true, 'Mit Logo'], [false, 'Ohne']] : TEILE[von || k]; return `<h2>${n}</h2>` + (Array.isArray(L[0]) ? `<div class="opt">${L.map(([v, b]) => `<button data-o="${k}" data-v="${v}" aria-pressed="${g[k] === v}">${b}</button>`).join('')}</div>` : `<div class="farb">${(L.includes(g[k]) || !g[k] ? L : [g[k], ...L]).map(f => `<button data-o="${k}" data-v="${f}" style="background:${f}" aria-label="${n} ${f}" aria-pressed="${g[k] === f}"></button>`).join('')}</div>`); }).join('')}</div></details>`).join('');
       $$('[data-o]', w).forEach(b => { b.onclick = () => { const v = b.dataset.v; g[b.dataset.o] = b.dataset.o === 'logo' ? v === 'true' : v; teile(); zeig(); }; });
     };
     $$('[data-k]', w).forEach(b => { b.onclick = () => { atk = +b.dataset.k; if (!alt) entwurf.atk = atk; zeig(); }; });
-    $('input[type=text]', w).oninput = e => { name = e.target.value; if (!alt) entwurf.name = name; };
+    $('input[type=text]', w).oninput = e => { name = e.target.value; if (!alt) entwurf.name = name; if (sicht === 'kampf' || sicht === 'kart') zeig(); };
     $('[data-zuf]', w).onclick = () => { for (const k of ['haut', 'haar', 'frisur', 'bart', 'brille', 'hut', 'gesicht', 'schmuck', 'brauen', 'auge', 'hose', 'akzent']) g[k] = wuerfel(ersteW(TEILE[k])); g.foto = 'nein'; g.shirt = wuerfel(TEILE.stoff); g.hutf = wuerfel(TEILE.stoff); g.bartf = ''; teile(); zeig(); };
-    $$('[data-z]', w).forEach(b => { b.onclick = () => { ziel = b.dataset.z; tipp = []; if (ziel === 'augen') melde('Tipp im Foto auf beide Augen.'); $$('[data-z]', w).forEach(x => x.setAttribute('aria-pressed', x === b)); }; });
+    $$('[data-z]', w).forEach(b => { b.onclick = () => { ziel = b.dataset.z; tipp = []; zielText(); }; });
     $$('input[type=file]', w).forEach(inp => { inp.onchange = () => tu(null, async () => {
       const f = inp.files[0]; inp.value = ''; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.src = u;
       try { await im.decode(); } catch { throw Error('Dieses Bild kann das Handy nicht öffnen.'); } finally { URL.revokeObjectURL(u); }
       const k = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight)); bild = leinwand(Math.round(im.naturalWidth * k), Math.round(im.naturalHeight * k)); bild.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, bild.width, bild.height);
-      $('.foto', w).replaceChildren(bild); $('[data-foto]', w).hidden = false;
+      $('.foto', w).replaceChildren(bild); $('[data-foto]', w).hidden = false; ziel = ''; zielText();
       const nimm = (l, r) => {
         const f = gesichtBacken(bild, l, r), h = haareRaten(f); GESICHT = f.bild; if (!alt) entwurf.ges = GESICHT;
         Object.assign(g, { foto: 'ja', haut: f.haut, bart: 'kein', bartf: '', brille: 'keine', hut: 'keiner' }); if (h) { g.haar = h.farbe; if (h.frisur) g.frisur = h.frisur; }
         const o = f.farbe(0, 2.9); if (o) g.shirt = zuHex(o); teile(); $('[data-teile] details[data-s=Haare]', w).open = true; zeig(); melde('Gesicht übernommen. Jetzt die Frisur wählen.');
       };
-      const augen = () => { tipp = []; ziel = 'augen'; $$('[data-z]', w).forEach(x => x.setAttribute('aria-pressed', x.dataset.z === ziel)); };
+      const augen = () => { tipp = []; ziel = 'augen'; zielText(); $('[data-foto]', w).open = true; };
       tipp = []; bild.onclick = e => {
         const r = bild.getBoundingClientRect(), x = (e.clientX - r.left) * bild.width / r.width, y = (e.clientY - r.top) * bild.height / r.height;
-        if (ziel !== 'augen') { g[ziel] = probe(bild, Math.round(x), Math.round(y), 5); teile(); zeig(); return; }
+        if (!ziel) return melde('Tipp zuerst oben an, was nicht stimmt.'); if (ziel !== 'augen') { g[ziel] = probe(bild, Math.round(x), Math.round(y), 5); teile(); zeig(); melde('Farbe übernommen.'); return; }
         tipp.push([x, y]); if (tipp.length < 2) return melde('Jetzt das andere Auge antippen.');
         const [a, b] = tipp.sort((p, q) => p[0] - q[0]); tipp = []; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 12) return melde('Das war zweimal dasselbe Auge. Bitte noch einmal.', true); nimm(a, b);
       };
@@ -170,11 +183,12 @@ function gastFenster(alt, selbst) {
     $('[data-sp]', w).onclick = e => tu(e.target, async () => {
       if (!name.trim()) { $('input[type=text]', w).focus(); throw Error('Bitte einen Namen eintragen.'); } if (!$('[data-ja]', w).checked) throw Error(selbst ? 'Bitte erst das Häkchen setzen.' : 'Bitte erst bestätigen, dass der Gast einverstanden ist.');
       melde('Figur wird gebaut …'); await new Promise(r => setTimeout(r, 30));
-      const kom = await baueKampf(g), krt = await baueKart(g), b64 = d => { let s = ''; for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode(...d.subarray(i, i + 8192)); return btoa(s); };
+      const kom = await szDatei('kom', g), krt = await szDatei('krt', g), b64 = d => { let s = ''; for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode(...d.subarray(i, i + 8192)); return btoa(s); };
       const a = { id: alt?.id || '', name, atk, farbe: g.akzent, figur: g, bild: gesichtRein(zeigen(kom, 768 * 224 * 2, 48, 0, 0, 48, 48).toDataURL('image/png'), g.foto === 'ja' ? GESICHT : ''), ja: true, kom: b64(kom), krt: b64(krt) };
       if (selbst) G = await gastRuf('meinespeichern', a); else await ruf('gast', a);
+      const sz = await Promise.all([szene('kampf', g, name), szene('kart', g, name), szene('rennen', g, name)]).catch(() => null);
       if (!alt) entwurf = null; bild = null; schliessAlle(); await frisch();
-      setTimeout(() => fenster('Fertig!', '<div class="fertig"><p>So sieht die Figur im Spiel aus:</p><div data-b></div><button class="kn gr" data-ok>OK</button></div>', v => { $('[data-b]', v).append(zeigen(kom, 768 * 224 * 2, 48, 0, 0, 48, 48), zeigen(kom, 0, 768, 0, 0, 128, 112), zeigen(krt, 0, 640, 448, 0, 64, 64)); $('[data-ok]', v).onclick = zu; }), 60);
+      setTimeout(() => fenster('Fertig!', '<div class="fertig"><p>So sieht die Figur im Spiel aus:</p><div data-b></div><button class="kn gr" data-ok>OK</button></div>', v => { $('[data-b]', v).append(...(sz ? sz.map(x => x.bild) : [zeigen(kom, 0, 768, 0, 0, 128, 112)])); if (sz) szLos(sz[0], 'kampf'); $('[data-ok]', v).onclick = zu; }), 60);
     });
     const wg = $('[data-weg]', w); if (wg) wg.onclick = () => frage('Gast löschen', `${alt.name} mit Figur und Ergebnissen löschen? Das geht nicht rückgängig.`, 'Löschen', () => ruf('gastweg', { id: alt.id }));
     logoLaden().then(zeig).catch(() => {}); teile(); zeig();
