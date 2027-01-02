@@ -332,6 +332,25 @@ function boxNetz(w) {
   $('#mx', w).onchange = e => tu(null, () => setz({ max: +e.target.value }))
   $('[data-co]', w).onclick = e => tu(e.target, async () => { $('#co', w).innerHTML = `<p style="word-break:break-all;user-select:all"><b>${esc((await ruf('boxkey')).key)}</b></p>` })
 }
+// ---------- QR-Schild, 15 x 10 cm (gleicher Aufbau wie bei In-Motion Gaming) ----------
+async function schildMalen(s) {
+  const ooc = new Image(); ooc.src = 'ooc.png'; await ooc.decode()
+  const c = document.createElement('canvas'); c.width = 1800; c.height = 1200
+  const x = c.getContext('2d'), e = t => t.replace(/([\\;,:"])/g, '\\$1')
+  const T = (t, X, Y, g, f = 800) => { let h = g; do x.font = `${f} ${h}px system-ui,"Segoe UI",Roboto,sans-serif`; while (x.measureText(t).width > (X === 900 ? 1680 : 780) && --h > 20); x.fillText(t, X, Y) }
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 1800, 1200); x.fillStyle = '#000'; x.textAlign = 'center'
+  T('JUKEBOX', 900, 150, 132, 900); T('Crew only: scan to run the music.', 900, 222, 52, 600)
+  const teile = s.wlan ? [['1. Join the Wi-Fi', s.wlan.pw ? `WIFI:T:WPA;S:${e(s.wlan.name)};P:${e(s.wlan.pw)};;` : `WIFI:T:nopass;S:${e(s.wlan.name)};;`, 'Wi-Fi: ' + s.wlan.name, 470], ['2. Then this code', s.seite, 'Android: 3 steps on your phone first', 1330]] : [['Open the jukebox', s.seite, s.seite.replace(/^http:\/\/|\/$/g, ''), 900]]
+  for (const [t, q, u, X] of teile) { qrMalen(x, q, X - 340, 340, 680, ooc); x.fillStyle = '#000'; T(t, X, 315, 64); T(u, X, 1085, 44, 600) }
+  T(s.wlan ? 'Page already open? Then you don’t need code 2.' : 'OUT OF CONTROL · JUKEBOX', 900, 1165, 40); return c
+}
+async function schildFenster() {
+  const s = await ruf('schild'), bild = (await schildMalen(s)).toDataURL('image/png')
+  fenster('QR-Schild', `${s.wlan ? '' : '<div class="war">Das WLAN der Box ist noch nicht eingerichtet. Deshalb fehlt der erste Code.</div>'}<div class="bogen"><img src="${bild}" alt="QR-Schild"></div><button class="kn gr" data-dr>🖨️ Drucken</button><button class="kn" data-sp>💾 Als Bild speichern</button><p class="hin">Gedacht für 15 × 10 cm. Das WLAN-Passwort steckt im ersten Code: Häng das Schild nur dort auf, wo die Crew ist.</p>`, w => {
+    $('[data-dr]', w).onclick = () => print()
+    $('[data-sp]', w).onclick = () => { const a = document.createElement('a'); a.href = bild; a.download = 'Jukebox_QR-Schild.png'; a.click() }
+  })
+}
 const offen = k => merk.get('jb_d_' + k) === '1' ? 'open' : ''
 function boxMalen(w) {
   if (NETZ) return boxNetz(w)
@@ -344,6 +363,7 @@ function boxMalen(w) {
   ${S.spotify.verbunden ? `<p>Abspielgerät: <b>${esc(S.spotify.geraet || 'noch keins')}</b></p><button class="kn" data-ge>Abspielgerät wählen</button><button class="kn rot" data-sw>Spotify trennen</button>` : `<p class="hin">Nötig sind Spotify Premium und ein Gerät mit Spotify-App, das am Lautsprecher hängt (z. B. ein altes Handy).</p><button class="kn" data-se>Spotify einrichten</button>`}</div></details>
   ${n ? `<details data-d="netz" ${offen('netz')}><summary>🌐 Internet <small>${n.da === 'ja' ? 'verbunden' + (n.netz ? ': ' + esc(n.netz) : '') : 'nicht verbunden'}</small></summary><div>${n.stick ? '<button class="kn" data-wl>WLAN wählen</button>' : '<p class="hin">Für Internet brauchst du einen WLAN-Stick oder ein Netzwerkkabel. Das eingebaute WLAN ist für die Admin-App da.</p>'}</div></details>` : ''}
   <details data-d="ab" ${offen('ab')}><summary>🔗 Internet-Seite <small>${!a.an ? 'nicht verbunden' : a.fehler ? 'wartet' : a.offen || a.fehlt ? 'überträgt' : 'alles übernommen'}</small></summary><div>${a.an ? `<p>${a.fehler ? '📴 ' + esc(a.fehler) : a.fehlt ? `⏳ Holt noch ${a.fehlt} Lieder` : a.offen ? '⏳ Überträgt Änderungen' : '✅ Alles übernommen'}</p><button class="kn rot" data-tr>Verbindung trennen</button>` : `<p class="hin">Dann kannst du Playlists und Lieder von überall ändern. Den Code findest du auf der Internet-Seite der Jukebox unter ⚙️ Box → „Box verbinden“.</p><label class="f">Box-Code<input type="text" id="bc" autocomplete="off"></label><button class="kn gr" data-vb>Verbinden</button>`}</div></details>
+  <details data-d="qr" ${offen('qr')}><summary>📲 QR-Schild</summary><div><p class="hin">Für die Crew: bringt ein Handy ins WLAN der Box und öffnet die Jukebox, auch ohne Internet.</p><button class="kn" data-qr>QR-Schild ansehen</button></div></details>
   <details data-d="bx" ${offen('bx')}><summary>📦 Gerät</summary><div><p class="hin">NFC-Leser: ${esc(S.leser || 'keiner gefunden')}<br>Speicher: ${gb(D.platz.frei)} von ${gb(D.platz.alles)} frei</p><button class="kn" data-pw>Passwort ändern</button>${n ? '<button class="kn rot" data-aus>Jukebox ausschalten</button>' : ''}</div></details>`
   const setz = async a => { await ruf('box', a); S = await ruf('astand'); inhalt() }
   w.querySelectorAll('[data-d]').forEach(d => d.ontoggle = () => { merk.set('jb_d_' + d.dataset.d, d.open ? '1' : null); if (d.dataset.d === 'ton' && d.open) ausgaenge() })
@@ -355,6 +375,7 @@ function boxMalen(w) {
   $('[data-tt]', w).onclick = e => tu(e.target, () => ruf('testton'))
   const kl = (s, f) => { const k = $(s, w); if (k) k.onclick = f }
   kl('[data-pw]', () => fenster('Passwort ändern', `<form><label class="f">Neues Passwort (mindestens 4 Zeichen)<input type="password" autocomplete="new-password" required></label><button class="kn gr">Speichern</button></form><p class="hin">Alle anderen Handys müssen sich danach neu anmelden.</p>`, v => $('form', v).onsubmit = e => { e.preventDefault(); tu($('.gr', v), async () => { token = (await ruf('pw', { pw: $('input', v).value })).token; merk.set('jb_t', token); zu(); melde('Gespeichert ✓') }) }))
+  kl('[data-qr]', e => tu(e.target, schildFenster))
   kl('[data-aus]', () => fenster('Jukebox ausschalten?', '<p>Warte danach 10 Sekunden, dann kannst du den Stecker ziehen. Zum Einschalten den Stecker wieder einstecken.</p><button class="kn rot" data-ja>Ausschalten</button>', v => $('[data-ja]', v).onclick = e => tu(e.target, async () => { await ruf('aus'); zu(); melde('Schaltet aus …') })))
   kl('[data-vb]', e => tu(e.target, async () => { await ruf('netzcode', { code: $('#bc', w).value }); S = await ruf('astand'); inhalt(); melde('Verbunden ✓') }))
   kl('[data-tr]', () => frage('Verbindung trennen?', 'Die Musik in der Box bleibt. Änderungen von der Internet-Seite kommen dann nicht mehr an.', 'Trennen', () => ruf('netzcode', { code: '' }).then(async () => { S = await ruf('astand') })))

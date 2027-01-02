@@ -52,3 +52,7 @@ nav button{flex:1;max-width:124px;min-height:56px;border:0;background:none;color
 .tit{flex:1}.tit b{display:block;font-size:18px}.tit small{color:var(--mu);font-size:14px}a{color:inherit}
 .ha{display:flex;gap:12px;align-items:flex-start;margin-top:16px;font-size:15px}.ha input{width:26px;height:26px;flex:none;accent-color:var(--ak);margin:0}
 #fen form.karte .kopf{position:static;background:none}
+
+/* QR-Schild */
+.bogen{margin-top:12px}.bogen img{width:100%;display:block;border-radius:10px}
+@media print{@page{margin:0}body{background:#fff}body>*:not(#fen),#fen>section:not(:last-child),#fen .kopf,#fen .in>*:not(.bogen){display:none!important}#fen>section{position:static;background:#fff}#fen .w{max-width:none;padding:0}.bogen{margin:0}.bogen img{width:100vw;max-height:100vh;object-fit:contain;border-radius:0}}
